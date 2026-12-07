@@ -51,7 +51,13 @@ To rebuild the Milestone 2 submission from a Git checkout, stage any new source 
 
 Open `/#/performance` as admin for this tab's first contentful paint, Angular navigation duration and API round-trip time. Each value is in milliseconds. The local case study and the implementation guide accompany the report in `deliverables/milestone-2/`.
 
-The `chefshop-logrocket-app` meta tag in `chefshop/src/index.html` points to the public LogRocket project `mkknev/chefshop`. In **Cookie preferences**, choose **Allow performance monitoring**, then open the shop and switch the theme. The SDK emits **ChefShop Paint**, **ChefShop Navigation** and **ChefShop API** with `durationMs`, `durationBand`, `area` and `outcome`. The app disables DOM replay, network/console capture and IP collection. The local health dashboard works without a LogRocket account.
+The `chefshop-logrocket-app` meta tag in `chefshop/src/index.html` contains the public app ID `mkknev/chefshop`. Team members can view the hosted charts when signed in to LogRocket. In **Cookie preferences**, choose **Allow performance monitoring**, then open the shop and switch the theme. The SDK emits **ChefShop Paint**, **ChefShop Navigation** and **ChefShop API** with `durationMs`, `durationBand`, `area` and `outcome`. The app disables DOM replay, network/console capture and IP collection. The local health dashboard works without a LogRocket account.
 
-In the hosted project, create a dashboard named **ChefShop performance**. Add three **Timeseries → Total Events** charts, select a different event above in each, and group by its **durationBand** custom event property. Generate fresh activity, then open the matching sessions to inspect exact milliseconds. The dashboard needs an authorized LogRocket workspace. [Custom events](https://docs.logrocket.com/reference/track) · [Timeseries](https://docs.logrocket.com/docs/timeseries-1)
+The team dashboard has three saved time series. Each point shows the median `durationMs` for one event during that hour. The default view covers the last day. To revisit the evaluation run, select a date range that includes **7 December 2026** while the data is retained, or use the saved screenshot. [Open ChefShop performance in LogRocket](https://app.logrocket.com/mkknev/chefshop/metrics/314631) · [View the verified dashboard screenshot](deliverables/milestone-2/evidence/logrocket-hosted-dashboard.jpg)
+
+| Chart | What it measures |
+| --- | --- |
+| [First contentful paint](https://app.logrocket.com/mkknev/chefshop/metrics/314631/metric/2075841) | Time from the start of page navigation until the browser first draws content. |
+| [Angular navigation](https://app.logrocket.com/mkknev/chefshop/metrics/314631/metric/2075842) | Time from the start to the completion of an Angular route change. |
+| [API round-trip time](https://app.logrocket.com/mkknev/chefshop/metrics/314631/metric/2075843) | Time the browser waits for a ChefShop API request to finish. |
 

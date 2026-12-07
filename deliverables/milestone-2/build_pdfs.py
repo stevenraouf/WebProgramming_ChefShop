@@ -210,8 +210,10 @@ class Book:
         cap.drawOn(self.c,x,self.y-ch)
         self.y -= max(h,ch)+12
 
-    def figure(self, path):
+    def figure(self, path, crop=None):
         with Image.open(path) as im:
+            if crop:
+                im = im.crop(crop)
             height = WIDTH * im.height / im.width
             self.fit(height)
             self.c.drawImage(ImageReader(im), M, self.y-height, WIDTH, height)

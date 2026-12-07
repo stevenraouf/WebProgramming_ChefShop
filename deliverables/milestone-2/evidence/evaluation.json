@@ -12,7 +12,16 @@
   "finance_caption": "November payroll. Nadia's EGP 14,400 base and EGP 1,600 in event allowances give EGP 16,000 net.",
   "tests_short": [["Angular","39 Jasmine/Karma tests passed."],["Laravel","14 PHPUnit tests passed with 152 assertions on an isolated SQLite database."],["Live API and MySQL","Nine HTTP scenarios passed, including guest order ownership, role restrictions, request retries, account deletion and invoice balance checks."]],
   "fix_short": "The old checkout draft retained contact information on the device. The new form saves only fulfillment, slot and payment-method selections and narrows previously saved drafts when reopened.",
-  "dashboard_status": "The local admin dashboard shows this tab’s timings. LogRocket accepted all three event types after opt-in. The tested GitHub sign-in received HTTP 403 when opening the hosted dashboard, so its saved charts remain unverified.",
+  "dashboard_status": "On 7 December 2026, we reloaded the team dashboard and verified that all three saved charts displayed recorded data. Each chart shows the hourly median duration in milliseconds for one ChefShop event.",
+  "hosted_dashboard": {
+    "url": "https://app.logrocket.com/mkknev/chefshop/metrics/314631",
+    "screenshot": "logrocket-hosted-dashboard.jpg",
+    "charts": [
+      {"event": "ChefShop Paint", "name": "First contentful paint (median ms)", "url": "https://app.logrocket.com/mkknev/chefshop/metrics/314631/metric/2075841"},
+      {"event": "ChefShop Navigation", "name": "Angular navigation (median ms)", "url": "https://app.logrocket.com/mkknev/chefshop/metrics/314631/metric/2075842"},
+      {"event": "ChefShop API", "name": "API round-trip time (median ms)", "url": "https://app.logrocket.com/mkknev/chefshop/metrics/314631/metric/2075843"}
+    ]
+  },
   "architecture_sources": "chefshop/src/app/app.routes.ts and core/database.service.ts &nbsp; | &nbsp; backend/routes/web.php, app/Http/Controllers/ and app/Services/Records.php",
   "identity_how": "GET /api/bootstrap initializes the theme, consent and server session. POST /api/login verifies the supplied credentials and rotates the session. A later bootstrap response contains the permitted database snapshot. Angular's route guard reads the returned role.",
   "profile_routes": [
@@ -34,8 +43,8 @@
   "payroll_trace": "GET /api/payroll?month=2026-11 returns the month's computed rows. POST /api/reports creates a dated snapshot in payroll_reports. The report includes a month, total and rows. Downloading its JSON gives a portable copy of that snapshot.",
   "payroll_sources": "chefshop/src/app/finance/payroll.ts, events.ts and chef.ts &nbsp; | &nbsp; backend/app/Services/Payroll.php and app/Http/Controllers/FinanceController.php",
   "budget_sources": "chefshop/src/app/finance/budgets.ts and operations.ts &nbsp; | &nbsp; chefshop/src/app/core/finance.service.ts &nbsp; | &nbsp; backend/database/seeders/institute.json",
-  "dashboard_recipe": "Opt in under Cookie preferences and visit several routes. Open the ChefShop project in LogRocket and find ChefShop Paint, ChefShop Navigation and ChefShop API. Each event carries durationMs and durationBand. To compare counts over time, use one Total Events chart per event and group by durationBand. DOM, network and console recording are disabled.",
-  "metrics_sources": "chefshop/src/app/monitoring/performance.ts and dashboard.ts &nbsp; | &nbsp; deliverables/milestone-2/evidence/performance-case.json and logrocket-ingestion.json",
+  "dashboard_recipe": "In Cookie preferences, allow performance monitoring. Reload ChefShop, open Shop and Academy, then change the theme to trigger an API request. In the team dashboard, each time series uses a single custom event and the 50th percentile of durationMs, grouped by hour over the last day. Select a date range containing the test session to review an earlier run.",
+  "metrics_sources": "chefshop/src/app/monitoring/performance.ts and dashboard.ts &nbsp; | &nbsp; Evidence: performance-case.json, logrocket-ingestion.json and logrocket-hosted-dashboard.jpg",
   "tests_how": "Run the Angular specs and production build in chefshop, then the Laravel suite in backend. Open the local development application for a browser run against the separate MySQL evaluation database.",
   "tests_long": [["Angular","39 Jasmine/Karma tests passed. Coverage includes account and payment flows, guards, retries, sales versus other income, and the chat interface."],["Laravel suite","14 tests with 152 assertions passed on isolated SQLite. They cover role and owner scope, profile lifecycle, opt-in mail, report and payment rules, catalog chat and simulated Together.ai responses."],["Live API with MySQL","Nine scenario groups passed using separate cookie sessions. A missing CSRF token produced HTTP 419. The server priced a guest order at EGP 320. A student paid EGP 20 of 120 and a retry returned the same receipt."],["Browser and SMTP","The browser exercised checkout and receipt reload, access denial, role-specific pages, account CRUD, the performance panel and catalog chat. A separate Mailpit inbox captured one SMTP confirmation for each tested opt-in."]],
   "fix_full": "The earlier checkout draft saved contact fields with the selected fulfillment choice. The current form copies only fulfillment, slot and payment-method choice into session storage. It also replaces an older draft with those three fields on restore. A shopper can return to the selected slot while keeping personal and card inputs outside that draft.",

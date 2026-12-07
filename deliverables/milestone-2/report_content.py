@@ -1,5 +1,11 @@
 """Narrative and demonstration script for the two Milestone 2 documents."""
 
+from xml.sax.saxutils import escape, quoteattr
+
+
+def pdf_link(url, label):
+    return f'<link href={quoteattr(url)} color="#15513E"><u>{escape(label)}</u></link>'
+
 
 def build_report(b, e, here, evidence_dir, members):
     b.begin("Course project   /   Idea 6", "A culinary institute and its store",
@@ -39,7 +45,7 @@ def build_report(b, e, here, evidence_dir, members):
     b.p("<b>Problem and fix.</b> "+e["fix_short"],size=9.8,leading=13.6)
     b.title("Performance case study")
     b.p(e["case_short"],size=9.8,leading=13.6)
-    b.p(e["dashboard_status"],size=9.4,leading=13.3)
+    b.p(e["dashboard_status"]+" "+pdf_link(e["hosted_dashboard"]["url"],"Open the LogRocket dashboard")+".",size=9.4,leading=13.3)
     b.p("<b>Companion materials.</b> The evaluation guide traces each workflow to its source and explains how to reproduce this run.",size=9.2,leading=12.8,color="#435C54")
     if b.count != 3:
         raise ValueError("The course report must have exactly three pages")
@@ -191,13 +197,16 @@ def build_guide(b,e,here,evidence_dir,members):
 
     b.begin("09   /   Performance", "Measure one journey", anchor="metrics")
     b.answer("What","First contentful paint measures arrival to first visible content. Angular times NavigationStart to NavigationEnd. The API timer runs from request dispatch to the response or failure.")
-    b.answer("Why","A stall while displaying the first content, changing screens or waiting for data can produce the same complaint. Separate clocks help locate the delay.")
-    b.answer("How","Open <b>#/performance</b> as admin after using the shop. It shows this tab's samples, latest durations and means. A reload starts a new measurement session.")
+    b.answer("Why","A visitor can experience a delay at any of these stages. The three clocks help identify which one took longer.")
+    b.answer("How","Allow performance monitoring in Cookie preferences, open Shop and change the theme. The local admin screen <b>#/performance</b> shows this tab's samples. The hosted dashboard aggregates consented sessions.")
+    b.title("Hosted dashboard")
+    hosted = e["hosted_dashboard"]
+    b.figure(evidence_dir / hosted["screenshot"], crop=(64,206,1268,514))
+    b.p("All three charts remained on "+pdf_link(hosted["url"],"ChefShop performance")+" after reload (project access required). Each chart takes the 50th percentile of <b>durationMs</b> for its event, grouped by hour over the last day.",size=9.9,leading=13.6)
+    b.p("Inspect a chart &nbsp; " + " &nbsp; | &nbsp; ".join(pdf_link(chart["url"],chart["event"]) for chart in hosted["charts"]),size=9.2,leading=12.8)
     b.figure(evidence_dir / "local-performance-trials.png")
-    b.p(e["case_full"])
-    b.box("LogRocket status",e["dashboard_status"])
+    b.p(e["case_full"],size=9.9,leading=13.6)
     b.p(e["ingestion_result"]+' <link href="'+e["ingestion_link"]+'" color="#15513E"><u>Open the test session in LogRocket</u></link> (project access required).',size=9.3,leading=13)
-    b.p(e["dashboard_recipe"],size=9.4,leading=13.3)
     b.source(e["metrics_sources"])
 
     b.begin("10   /   Quality and feedback", "What the tests establish",
