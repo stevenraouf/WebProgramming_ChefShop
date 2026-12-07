@@ -59,11 +59,9 @@ export class OperationsPage {
   tx = computed(() =>
     this.finance.db.data().transactions.filter((t) => t.date.startsWith(this.month())),
   );
-  sales = computed(() =>
-    this.tx()
-      .filter((t) => t.type === 'income')
-      .reduce((n, t) => n + t.amount, 0),
-  );
+  incomeEntries = computed(() => this.tx().filter((t) => t.type === 'income'));
+  saleEntries = computed(() => this.incomeEntries().filter((t) => t.category === 'sales'));
+  sales = computed(() => this.saleEntries().reduce((n, t) => n + t.amount, 0));
   direct = computed(() =>
     this.tx()
       .filter((t) => t.type === 'expense' && ['ingredients', 'stock'].includes(t.category))
@@ -75,11 +73,13 @@ export class OperationsPage {
       .reduce((n, t) => n + t.amount, 0),
   );
   pay = computed(() => this.finance.payroll(this.month()).reduce((n, p) => n + p.net, 0));
-  net = computed(() => this.sales() - this.expenses() - this.pay());
+  net = computed(() =>
+    this.incomeEntries().reduce((n, t) => n + t.amount, 0) - this.expenses() - this.pay(),
+  );
   departmentSales = computed(() =>
     this.departments.map((d) =>
-      this.tx()
-        .filter((t) => t.department === d && t.type === 'income')
+      this.saleEntries()
+        .filter((t) => t.department === d)
         .reduce((n, t) => n + t.amount, 0),
     ),
   );

@@ -31,6 +31,7 @@ Use test card `4242 4242 4242 4242`, a future expiry such as `12/28`, and CVC `1
 ## Features
 
 - Home, academy and programs; 12 Egyptian/Italian/Greek meals, 12 spices, 12 tools, student uniform and knife kit.
+- **Ask the kitchen** at `/#/assistant` runs entirely in the browser. The ML.js ml-knn library classifies TF-IDF vectors and learns seven intents from labelled example questions, and the assistant retrieves prices, variants, allergens and product links from the local catalog. Try “Greek meals under EGP 150”, “How much is Alfredo?” and then “What tools are used to make it?”. Conversation history lives in page memory and clears when you leave.
 - Search, cuisine/category/price filters, sorting, product options, quantity selection, related ingredients/tools, persistent bag and validated pickup/delivery checkout.
 - Signup with username, name, email, picture, password, demo payment preference and cuisine preferences; login, profile editing, sign out, route guards and service-level role checks.
 - Payroll base salary management, approved catering allowances, manual allowances, deductions, monthly salary totals, JSON exports and saved report snapshots.

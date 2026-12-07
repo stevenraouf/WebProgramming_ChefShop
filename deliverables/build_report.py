@@ -1,6 +1,8 @@
 """Build the three-page ICS 511 report from verified local evidence."""
+import json
 import sys
 from pathlib import Path
+from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / '.report-pdf-runtime'))
 from PIL import Image as PILImage
@@ -14,6 +16,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from pypdf import PdfReader
 
 OUT = ROOT / 'deliverables'
+team = json.loads((OUT / 'team.json').read_text(encoding='utf-8'))
 QA = ROOT / 'output' / 'report-qa'
 QA.mkdir(parents=True, exist_ok=True)
 pdfmetrics.registerFont(TTFont('Arial', 'C:/Windows/Fonts/arial.ttf'))
@@ -35,7 +38,7 @@ styles = {
 content_text = []
 c = canvas.Canvas(str(OUT / 'ChefShop_Milestone_1_Report.pdf'), pagesize=(W,H))
 c.setTitle('ChefShop Milestone 1 Report')
-c.setAuthor('ChefShop team')
+c.setAuthor(team['teamName'])
 c.setSubject('ICS 511 Web Programming Winter Semester 2026 Idea 6')
 y = H-M
 
@@ -89,19 +92,16 @@ def page(number, title):
     y=H-M
     c.setFont('Arial',8)
     c.setFillColor(colors.HexColor('#444444'))
-    c.drawString(M,26,'ChefShop  |  ICS 511  |  Milestone 1  |  9 November 2026')
+    c.drawString(M,26,'ChefShop  |  ICS 511  |  Milestone 1  |  Frontend review copy')
     c.drawRightString(W-M,26,f'{number} / 3')
     c.setFillColor(colors.black)
     para(title,'title',8)
 
 page(1,'ChefShop Milestone 1 Report')
 para('ICS 511 Web Programming | Winter Semester 2026<br/>Dr. Amal Aboulhassan | TA Omar El-Barbary','small',10)
-para('<b>Team:</b> ChefShop (name confirmation pending) &nbsp; <b>Project:</b> Idea 6','body',7)
+para(f'<b>Registered team</b> &nbsp; {escape(team["teamName"])} &nbsp;&nbsp; <b>Project</b> &nbsp; Idea 6','body',7)
 table(['Member','Student ID','University email'],[
-    ['Steven Elias','7002846','steven.elias@student.giu-uni.de'],
-    ['Abdelrahman Akkad','10005705','[Email pending]'],
-    ['Omar Nasr','10006523','[Email pending]'],
-    ['Ali Hady','10000486','[Email pending]'],
+    [escape(member[field]) for field in ('name','id','email')] for member in team['members']
 ],[145,78,CW-223])
 heading('Application and project idea')
 para('ChefShop connects a culinary institute with an online store for kitchen tools, spices and meals prepared by students. Egyptian, Italian and Greek dishes shape the catalogue and visual identity. Students can purchase uniforms and knife kits and manage module fees. Accounting staff manage departmental costs and chef pay, including catering allowances.')
@@ -136,6 +136,8 @@ para('Only a demo card\'s last four digits, expiry and holder name are saved. Fu
 heading('Responsive design accessibility and verification')
 para('Responsive grids and tables adapt at CSS breakpoints. Labels, validation messages, focus indicators, a keyboard skip link and chart data tables support navigation and interpretation. Reduced-motion settings replace the autoplay hero with a still image and limit decorative motion. Optional sound provides brief feedback.')
 para('On 9 November 2026, all 36 Jasmine/Karma tests passed and the production build succeeded. Tests cover authentication, permissions, cart calculations, financial records, event approval, report snapshots, fee ownership, partial payments and validation, with regression tests for motion, selects and the skip link. Browser QA exercised the main flows at emulated 390 x 844, 768 x 1024 and 1440 x 900 viewports; physical-device and full cross-browser testing were not performed.')
+heading('December review update')
+para('The <b>milestone-1-review</b> branch adds Ask the kitchen. ML.js compares a question with labeled examples, then Angular finds prices, allergens and tools in the catalog. Ask for Alfredo’s price and the tools used to make it. The review build passed all 41 tests and a production build. The original November commit is <b>3a17d7f</b>.')
 c.showPage()
 
 page(3,'Sample runs and validation')

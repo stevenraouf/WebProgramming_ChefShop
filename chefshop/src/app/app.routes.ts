@@ -7,6 +7,11 @@ export const routes: Routes = [
     title: 'ChefShop · Three roots. One craving.',
   },
   {
+    path: 'assistant',
+    loadComponent: () => import('./assistant/chat').then((m) => m.ChatPage),
+    title: 'ChefShop · Ask the kitchen',
+  },
+  {
     path: 'shop',
     loadComponent: () => import('./store/shop').then((m) => m.ShopPage),
     title: 'ChefShop · Shop',
