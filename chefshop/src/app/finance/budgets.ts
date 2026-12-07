@@ -252,7 +252,7 @@ export class BudgetsPage {
     });
     this.error.set('');
   }
-  save(): void {
+  async save(): Promise<void> {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.error.set('Complete all fields and enter a positive amount.');
@@ -260,7 +260,7 @@ export class BudgetsPage {
     }
     try {
       const v = this.form.getRawValue();
-      this.finance.saveTransaction({ ...v, id: this.editing() });
+      await this.finance.saveTransaction({ ...v, id: this.editing() });
       this.month.set(v.date.slice(0, 7));
       this.cancel();
       this.ui.notify('Transaction saved. Charts and totals updated.');
@@ -268,9 +268,9 @@ export class BudgetsPage {
       this.error.set((e as Error).message);
     }
   }
-  remove(id: string): void {
+  async remove(id: string): Promise<void> {
     try {
-      this.finance.removeTransaction(id);
+      await this.finance.removeTransaction(id);
       this.deleteId.set('');
       this.page.set(0);
       this.ui.notify('Transaction deleted.');

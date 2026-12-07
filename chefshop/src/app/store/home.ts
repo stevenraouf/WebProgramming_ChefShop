@@ -79,7 +79,7 @@ import { AuthService } from '../core/auth.service';
       <p class="eyebrow">FRESH FROM OUR STUDENT KITCHEN</p>
       <h2>MADE TO BE SHARED.</h2>
       <div class="grid">
-        @for (p of featured; track p.key) {
+        @for (p of featured(); track p.key) {
           <app-product-card [product]="p" />
         }
       </div>
@@ -125,7 +125,9 @@ export class HomePage {
   }
   catalog = inject(CatalogService);
   auth = inject(AuthService);
-  featured = ['taameya', 'souvlaki', 'bolognese', 'halloumi'].map((k) => this.catalog.get(k)!);
+  featured = computed(() =>
+    ['taameya', 'souvlaki', 'bolognese', 'halloumi'].flatMap((k) => this.catalog.get(k) || []),
+  );
   categories = [
     {
       key: 'meal',

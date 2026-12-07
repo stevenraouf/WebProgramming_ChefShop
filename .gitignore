@@ -2,6 +2,7 @@
 /.report-runtime/
 /.report-pdf-runtime/
 /.chefshop-git-backup/
+/.chefshop-local.psd1
 /chefshop/node_modules/
 /chefshop/.angular/
 /chefshop/dist/

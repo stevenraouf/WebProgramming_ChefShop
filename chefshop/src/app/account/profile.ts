@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { OrderService } from '../core/order.service';
 import { UiService } from '../core/ui.service';
@@ -96,6 +96,24 @@ import { Heading, ErrorMessage } from '../shared/shared';
         <button class="primary full" type="submit">Save profile</button>
       </form>
     </div>
+    <section class="section panel">
+      <details>
+        <summary>Close your account</summary>
+        <p>
+          Enter your password to confirm that you want to close this account and end your session.
+        </p>
+        <form [formGroup]="closure" (ngSubmit)="closeAccount()">
+          <label
+            ><span>CURRENT PASSWORD</span
+            ><input type="password" autocomplete="current-password" formControlName="password"
+          /></label>
+          <app-error [message]="closureError()" />
+          <button type="submit" class="secondary" [disabled]="closing() || closure.invalid">
+            Confirm account closure
+          </button>
+        </form>
+      </details>
+    </section>
     <section class="section">
       <h2>YOUR ORDERS</h2>
       @if (orders.history().length) {
@@ -122,6 +140,23 @@ export class ProfilePage {
   error = signal('');
   picture = signal(this.auth.user()!.picture);
   u = this.auth.user()!;
+  private router = inject(Router);
+  closure = this.fb.nonNullable.group({ password: ['', Validators.required] });
+  closureError = signal('');
+  closing = signal(false);
+  async closeAccount(): Promise<void> {
+    if (this.closing() || this.closure.invalid) return;
+    this.closing.set(true);
+    try {
+      await this.auth.deleteProfile(this.closure.controls.password.value);
+      this.ui.notify('Your account was closed.');
+      await this.router.navigate(['/']);
+    } catch (e) {
+      this.closureError.set((e as Error).message);
+    } finally {
+      this.closing.set(false);
+    }
+  }
   form = this.fb.nonNullable.group({
     name: [this.u.name, [trimRequired, Validators.maxLength(80)]],
     email: [this.u.email, [Validators.required, Validators.email]],
@@ -145,7 +180,7 @@ export class ProfilePage {
     r.onload = () => this.picture.set(String(r.result));
     r.readAsDataURL(f);
   }
-  save(): void {
+  async save(): Promise<void> {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.error.set('Enter a name and valid email.');
@@ -160,7 +195,7 @@ export class ProfilePage {
       return;
     }
     try {
-      this.auth.updateProfile({
+      await this.auth.updateProfile({
         name: v.name.trim(),
         email: v.email.trim().toLowerCase(),
         picture: this.picture(),

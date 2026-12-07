@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
-import { StorageService } from './core/storage.service';
-import { MemoryStorage } from './core/test-storage';
+import { DatabaseService } from './core/database.service';
+import { testProviders, useSampleState } from './core/test-storage';
 import { ShopPage } from './store/shop';
 import { HomePage } from './store/home';
 import { AuthService } from './core/auth.service';
@@ -11,7 +11,7 @@ describe('Application shell', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), { provide: StorageService, useClass: MemoryStorage }],
+      providers: [provideRouter([]), ...testProviders],
     }),
   );
   it('renders accessible navigation and the V6 identity', async () => {
@@ -43,9 +43,13 @@ describe('Application shell', () => {
 });
 describe('Shop component', () => {
   beforeEach(() =>
-    TestBed.configureTestingModule({ imports: [ShopPage], providers: [provideRouter([])] }),
+    TestBed.configureTestingModule({
+      imports: [ShopPage],
+      providers: [provideRouter([]), ...testProviders],
+    }),
   );
   it('filters cuisine and price reactively', () => {
+    useSampleState();
     const f = TestBed.createComponent(ShopPage),
       c = f.componentInstance;
     c.category.set('meal');
@@ -55,6 +59,7 @@ describe('Shop component', () => {
     expect(c.filtered().map((p) => p.key)).toEqual(['taameya']);
   });
   it('sorts product prices and searches names', () => {
+    useSampleState();
     const f = TestBed.createComponent(ShopPage),
       c = f.componentInstance;
     c.category.set('meal');
@@ -71,11 +76,15 @@ describe('Reduced-motion home presentation', () => {
   it('uses a still image instead of mounting an autoplaying video for a reduced-motion user', async () => {
     TestBed.configureTestingModule({
       imports: [HomePage],
-      providers: [provideRouter([]), { provide: StorageService, useClass: MemoryStorage }],
+      providers: [provideRouter([]), ...testProviders],
     });
     const auth = TestBed.inject(AuthService);
-    await auth.login('alex', 'ChefShop@2026');
-    auth.updateProfile({ preferences: { ...auth.user()!.preferences, reducedMotion: true } });
+    useSampleState('alex');
+    const u = auth.user()!;
+    TestBed.inject(DatabaseService).user.set({
+      ...u,
+      preferences: { ...u.preferences, reducedMotion: true },
+    });
     const fixture = TestBed.createComponent(HomePage);
     await fixture.whenStable();
     const hero = (fixture.nativeElement as HTMLElement).querySelector('.hero .art')!;
@@ -88,9 +97,9 @@ describe('Budget category form binding', () => {
   it('shows the saved category initially and when editing rather than the first option', async () => {
     TestBed.configureTestingModule({
       imports: [BudgetsPage],
-      providers: [provideRouter([]), { provide: StorageService, useClass: MemoryStorage }],
+      providers: [provideRouter([]), ...testProviders],
     });
-    await TestBed.inject(AuthService).login('accounts', 'ChefShop@2026');
+    useSampleState('accounts');
     const fixture = TestBed.createComponent(BudgetsPage);
     fixture.detectChanges();
     const category = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(

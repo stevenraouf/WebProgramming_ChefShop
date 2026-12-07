@@ -1,25 +1,34 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { StorageService } from './storage.service';
+import { Consent, DatabaseService } from './database.service';
 @Injectable({ providedIn: 'root' })
 export class UiService {
-  storage = inject(StorageService);
+  private db = inject(DatabaseService);
   readonly toast = signal('');
-  readonly theme = signal(this.storage.readCookie('theme') || 'dark');
-  readonly cookieChoice = signal(this.storage.readCookie('preferences'));
+  readonly theme = this.db.theme.asReadonly();
+  readonly cookieChoice = this.db.consent.asReadonly();
+  readonly preferencesOpen = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   notify(message: string): void {
     this.toast.set(message);
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.toast.set(''), 5000);
   }
-  setTheme(theme: string): void {
-    this.theme.set(theme);
-    this.storage.cookie('theme', theme);
-    document.documentElement.dataset['theme'] = theme;
+  async setTheme(theme: 'dark' | 'light'): Promise<void> {
+    try {
+      await this.db.request('PUT', 'preferences', { theme });
+      this.db.theme.set(theme);
+    } catch (e) {
+      this.notify((e as Error).message);
+    }
   }
-  acceptCookies(value = 'essential'): void {
-    this.storage.cookie('preferences', value);
-    this.cookieChoice.set(value);
+  async acceptCookies(preferences: Consent = 'essential'): Promise<void> {
+    try {
+      await this.db.request('PUT', 'preferences', { preferences });
+      this.db.setConsent(preferences);
+      this.preferencesOpen.set(false);
+    } catch (e) {
+      this.notify((e as Error).message);
+    }
   }
   download(name: string, data: unknown): void {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),

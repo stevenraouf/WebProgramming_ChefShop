@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { from, map, of, catchError, startWith, switchMap } from 'rxjs';
+import { Order } from '../core/models';
 import { OrderService } from '../core/order.service';
 import { CatalogService } from '../core/catalog.service';
 import { Heading } from '../shared/shared';
@@ -42,9 +44,10 @@ import { Heading } from '../shared/shared';
         @for (l of o.items; track l.id) {
           <div class="summary">
             <span
-              >{{ l.qty }} × {{ catalog.get(l.productKey)!.name }}<br /><small class="muted">{{
-                l.option
-              }}</small></span
+              >{{ l.qty }} × {{ catalog.get(l.productKey)?.name || l.productKey }}<br /><small
+                class="muted"
+                >{{ l.option }}</small
+              ></span
             ><b>{{ l.price * l.qty | currency: 'EGP' : 'code' }}</b>
           </div>
         }
@@ -59,16 +62,31 @@ import { Heading } from '../shared/shared';
         <a class="primary" routerLink="/shop">Continue shopping</a
         ><a class="secondary" routerLink="/">Back to home</a>
       </div>
+    } @else if (result().error) {
+      <app-heading title="ORDER UNAVAILABLE." [copy]="result().error" /><a
+        class="primary"
+        routerLink="/shop"
+        >Open the shop</a
+      >
     } @else {
-      <app-heading
-        title="NO ORDER TO SHOW."
-        copy="Complete checkout to see your confirmation, or sign in to the account that placed this order."
-      /><a class="primary" routerLink="/shop">Open the shop</a>
+      <p role="status">Loading your order…</p>
     }`,
 })
 export class OrderPage {
   orders = inject(OrderService);
   catalog = inject(CatalogService);
-  params = toSignal(inject(ActivatedRoute).paramMap);
-  order = computed(() => this.orders.get(this.params()?.get('id') || ''));
+  private initial = { order: null as Order | null, error: '' };
+  result = toSignal(
+    inject(ActivatedRoute).paramMap.pipe(
+      switchMap((params) =>
+        from(this.orders.get(params.get('id') || '')).pipe(
+          map((order) => ({ order, error: '' })),
+          catchError((e: Error) => of({ order: null, error: e.message })),
+          startWith(this.initial),
+        ),
+      ),
+    ),
+    { initialValue: this.initial },
+  );
+  order = () => this.result().order;
 }

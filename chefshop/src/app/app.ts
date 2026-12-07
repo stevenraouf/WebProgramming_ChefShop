@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from './core/auth.service';
 import { CartService } from './core/cart.service';
 import { UiService } from './core/ui.service';
+import { DatabaseService } from './core/database.service';
 import { StorageService } from './core/storage.service';
 import { TextMotion } from './shared/text-motion';
 
@@ -19,6 +20,7 @@ export class App {
   cart = inject(CartService);
   ui = inject(UiService);
   storage = inject(StorageService);
+  db = inject(DatabaseService);
   router = inject(Router);
   constructor() {
     effect(() => {
@@ -29,9 +31,16 @@ export class App {
       );
     });
   }
-  logout(): void {
-    this.auth.logout();
-    void this.router.navigate(['/login']);
+  async logout(): Promise<void> {
+    try {
+      await this.auth.logout();
+      await this.router.navigate(['/login']);
+    } catch (e) {
+      this.ui.notify((e as Error).message);
+    }
+  }
+  reload(): void {
+    location.reload();
   }
   skipToContent(event: Event): void {
     // A bare fragment would otherwise become a route with withHashLocation().

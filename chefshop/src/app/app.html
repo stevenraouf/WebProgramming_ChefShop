@@ -42,7 +42,7 @@
     <div>
       <a [routerLink]="auth.home()">My workspace →</a>
       @if (user.role === 'admin') {
-        <a routerLink="/admin">Users</a>
+        <a routerLink="/admin">Users</a><a routerLink="/performance">Performance</a>
       }
       <button (click)="logout()">Sign out</button>
     </div>
@@ -51,7 +51,17 @@
 @if (storage.warning()) {
   <div class="notice storage-warning" role="status">{{ storage.warning() }}</div>
 }
-<main id="main-content" tabindex="-1" appTextMotion><router-outlet /></main>
+<main id="main-content" tabindex="-1" appTextMotion>
+  @if (db.unavailable()) {
+    <section class="panel" role="alert">
+      <h1>Connection interrupted</h1>
+      <p>{{ db.unavailable() }}</p>
+      <button class="primary" (click)="reload()">Reload ChefShop</button>
+    </section>
+  } @else {
+    <router-outlet />
+  }
+</main>
 <footer>
   <b>CHEFSHOP</b>
   <p>Egyptian heart. Mediterranean spirit.<br />Made by students. Guided by chefs.</p>
@@ -62,21 +72,22 @@
     }
     <a routerLink="/academy">The academy</a>
   </div>
-  <p class="small">
-    ICS 511 · Milestone 1 · Frontend demonstration. Orders and payments are simulated.
-  </p>
-  <button class="text-button" (click)="ui.cookieChoice.set('')">Cookie preferences</button>
+  <p class="small">ICS 511 · Milestone 2 · Culinary institute and store. Payments use test data.</p>
+  <button class="text-button" (click)="ui.preferencesOpen.set(true)">Cookie preferences</button>
 </footer>
-@if (!ui.cookieChoice()) {
+@if ((!ui.cookieChoice() || ui.preferencesOpen()) && !db.unavailable()) {
   <aside class="cookie-banner" aria-label="Cookie preferences">
     <div>
       <strong>Your preferences, remembered.</strong>
       <p>
-        We use cookies for your theme and this choice. Your demo account and records use browser
-        storage. No analytics or tracking cookies.
+        Essential cookies remember your theme and keep you signed in. You can also allow performance
+        monitoring to help us measure load and response times.
       </p>
     </div>
-    <button class="primary" (click)="ui.acceptCookies()">Save essential preferences</button>
+    <button class="primary" (click)="ui.acceptCookies()">Essential only</button>
+    <button class="secondary" (click)="ui.acceptCookies('all')">
+      Allow performance monitoring
+    </button>
   </aside>
 }
 @if (ui.toast()) {

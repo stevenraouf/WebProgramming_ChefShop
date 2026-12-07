@@ -168,7 +168,7 @@ import { Heading, ErrorMessage } from '../shared/shared';
               <span>Total</span><b>{{ total() | currency: 'EGP' : 'code' }}</b>
             </div>
             <p class="notice">
-              Frontend demonstration. No payment is collected and no kitchen order is sent.
+              Your order is recorded in ChefShop. All card payments are simulated.
             </p>
             <button class="primary full" type="submit" [disabled]="busy()">
               {{ busy() ? 'Placing order…' : 'Place order' }} ·
@@ -234,20 +234,27 @@ export class CheckoutPage {
     });
     const draft = this.storage.read<Record<string, string> | null>('checkout', null, true);
     if (draft) {
-      this.form.patchValue(draft);
+      const { fulfillment, slot, payment } = draft;
+      this.form.patchValue({
+        fulfillment: fulfillment === 'delivery' ? 'delivery' : 'pickup',
+        slot: slot || '',
+        payment: payment === 'card' ? 'card' : 'cash',
+      });
+      this.storage.write('checkout', { fulfillment, slot, payment }, true);
       if (!this.slots().includes(this.form.controls.slot.value))
         this.form.controls.slot.setValue('');
     }
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => {
-      const { cardName, cardNumber, expiry, cvc, ...safe } = v;
-      this.storage.write('checkout', safe, true);
+      const { fulfillment, slot, payment } = v;
+      this.storage.write('checkout', { fulfillment, slot, payment }, true);
     });
   }
   invalid(k: keyof typeof this.form.controls): boolean {
     const c = this.form.controls[k];
     return c.invalid && c.touched;
   }
-  submit(): void {
+  async submit(): Promise<void> {
+    if (this.busy()) return;
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.error.set('Please complete the highlighted contact, time and payment fields.');
@@ -256,8 +263,13 @@ export class CheckoutPage {
     this.busy.set(true);
     try {
       const v = this.form.getRawValue();
-      const o = this.orders.place({
-        contact: { name: v.name, email: v.email, phone: v.phone, address: v.address },
+      const o = await this.orders.place({
+        contact: {
+          name: v.name,
+          email: v.email,
+          phone: v.phone,
+          address: v.fulfillment === 'delivery' ? v.address : '',
+        },
         fulfillment: v.fulfillment === 'delivery' ? 'delivery' : 'pickup',
         slot: v.slot,
         payment: v.payment === 'card' ? 'Demo card •••• 4242' : 'Pay on ' + v.fulfillment,

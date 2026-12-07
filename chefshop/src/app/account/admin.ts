@@ -94,9 +94,9 @@ export class AdminPage {
           .includes(this.search().toLowerCase()),
       ),
   );
-  save(u: User, role: Role, active: boolean): void {
+  async save(u: User, role: Role, active: boolean): Promise<void> {
     try {
-      this.auth.updateAccess(u.id, role, active);
+      await this.auth.updateAccess(u.id, role, active);
       this.error.set('');
       this.ui.notify('User access updated.');
     } catch (e) {

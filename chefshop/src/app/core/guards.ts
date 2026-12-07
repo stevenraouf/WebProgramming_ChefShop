@@ -1,11 +1,14 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
+import { DatabaseService } from './database.service';
 import { Role } from './models';
-export const roleGuard: CanActivateFn = (route, state) => {
+export const roleGuard: CanActivateFn = async (route, state) => {
   const auth = inject(AuthService),
     router = inject(Router);
-  auth.validateSession();
+  const db = inject(DatabaseService);
+  await db.initialize();
+  if (db.unavailable()) return router.createUrlTree(['/']);
   const u = auth.user();
   if (!u) return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   const roles = route.data['roles'] as Role[] | undefined;

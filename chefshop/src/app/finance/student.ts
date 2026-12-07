@@ -11,7 +11,7 @@ import { Heading, ProductCard } from '../shared/shared';
   imports: [CurrencyPipe, RouterLink, Heading, ProductCard],
   template: `<app-heading
       eyebrow="YOUR CULINARY JOURNEY"
-      [title]="'GOOD MORNING, ' + auth.user()!.name.split(' ')[0].toUpperCase() + '.'"
+      [title]="'GOOD MORNING, ' + (auth.user()?.name || '').split(' ')[0].toUpperCase() + '.'"
       copy="A little closer to your future."
     />
     <div class="stats">

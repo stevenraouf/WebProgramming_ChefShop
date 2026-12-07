@@ -85,9 +85,9 @@ export class EventsPage {
   staffName(id: string): string {
     return this.finance.db.data().staff.find((s) => s.id === id)?.name || id;
   }
-  approve(id: string): void {
+  async approve(id: string): Promise<void> {
     try {
-      this.finance.approveEvent(id);
+      await this.finance.approveEvent(id);
       this.ui.notify('Event allowances approved. Payroll and chef earnings updated.');
     } catch (e) {
       this.error.set((e as Error).message);

@@ -15,8 +15,6 @@ export interface User {
   role: Role;
   active: boolean;
   picture: string;
-  passwordHash: string;
-  salt: string;
   card: { last4: string; expiry: string; holder: string } | null;
   preferences: Preferences;
 }
@@ -28,6 +26,7 @@ export interface Product {
   region: string;
   unit: string;
   copy: string;
+  options?: ProductOption[];
 }
 export interface ProductOption {
   label: string;

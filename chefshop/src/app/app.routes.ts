@@ -123,6 +123,13 @@ export const routes: Routes = [
     title: 'ChefShop · Product profitability',
   },
   {
+    path: 'performance',
+    canActivate: [roleGuard],
+    data: { roles: ['admin'] },
+    loadComponent: () => import('./monitoring/dashboard').then((m) => m.PerformanceDashboard),
+    title: 'ChefShop · Performance monitoring',
+  },
+  {
     path: 'admin',
     canActivate: [roleGuard],
     data: { roles: ['admin'] },

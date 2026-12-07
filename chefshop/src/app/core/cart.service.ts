@@ -9,6 +9,7 @@ export class CartService {
   private normalize(lines: CartLine[]): CartLine[] {
     if (!Array.isArray(lines)) return [];
     return lines.flatMap((l) => {
+      if (!l || typeof l.productKey !== 'string') return [];
       const p = this.catalog.get(l.productKey),
         o = p ? this.catalog.options(p).find((o) => o.label === l.option) : undefined;
       return p && o && Number.isInteger(l.qty) && l.qty > 0 && l.qty <= 10
@@ -16,13 +17,14 @@ export class CartService {
         : [];
     });
   }
-  readonly lines = signal(this.normalize(this.storage.read<CartLine[]>('cart', [])));
+  private saved = signal(this.storage.read<CartLine[]>('cart', []));
+  readonly lines = computed(() => this.normalize(this.saved()));
   readonly count = computed(() => this.lines().reduce((n, l) => n + l.qty, 0));
   readonly subtotal = computed(() =>
     roundMoney(this.lines().reduce((n, l) => n + l.qty * l.price, 0)),
   );
   private commit(lines: CartLine[]): void {
-    this.lines.set(lines);
+    this.saved.set(lines);
     this.storage.write('cart', lines);
   }
   add(p: Product, option: string, qty: number): void {

@@ -140,7 +140,7 @@ export class ProductPage {
   selected = computed(() => this.options()[this.option()] || { label: '', price: 0 });
   related = computed(() =>
     this.product()?.category === 'meal'
-      ? (this.catalog.related[this.key()] || []).map((k) => this.catalog.get(k)!)
+      ? (this.catalog.related[this.key()] || []).flatMap((k) => this.catalog.get(k) || [])
       : this.catalog.products
           .filter((p) => this.catalog.related[p.key]?.includes(this.key()))
           .slice(0, 4),

@@ -12,7 +12,7 @@ import { Heading } from '../shared/shared';
   template: `<app-heading
       eyebrow="FROM THE PASS"
       title="YOUR KITCHEN, AT A GLANCE."
-      [copy]="auth.user()!.name + ' · Teaching, catering and clear earnings.'"
+      [copy]="(auth.user()?.name || '') + ' · Teaching, catering and clear earnings.'"
     /><img
       class="photo"
       src="assets/catalog/chef.png"
@@ -73,7 +73,8 @@ export class ChefPage {
   auth = inject(AuthService);
   finance = inject(FinanceService);
   month = signal('2026-11');
-  row = computed(() => this.finance.payroll(this.month())[0]);
+  rows = this.finance.payroll(this.month);
+  row = computed(() => this.rows()[0]);
   events = computed(() =>
     this.finance.db
       .data()

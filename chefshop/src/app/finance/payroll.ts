@@ -203,7 +203,7 @@ import { Heading, ErrorMessage } from '../shared/shared';
       }
     </section>
     <p class="notice">
-      This is a frontend payroll demonstration. Saving or exporting a report never transfers money.
+      Reports record the salary schedule for the selected month. Bank transfers are simulated.
     </p>`,
 })
 export class PayrollPage {
@@ -213,7 +213,7 @@ export class PayrollPage {
   month = signal('2026-11');
   error = signal('');
   editing = signal('');
-  rows = computed(() => this.finance.payroll(this.month()));
+  rows = this.finance.payroll(this.month);
   base = computed(() => this.rows().reduce((n, r) => n + r.base, 0));
   allowances = computed(() =>
     this.rows().reduce((n, r) => n + r.eventAllowance + r.manualAllowance, 0),
@@ -249,14 +249,14 @@ export class PayrollPage {
     this.editing.set('');
     this.staffForm.reset({ name: '', userId: '', base: 14400 });
   }
-  saveStaff(): void {
+  async saveStaff(): Promise<void> {
     this.staffForm.markAllAsTouched();
     if (this.staffForm.invalid) {
       this.error.set('Enter a staff name and valid base salary.');
       return;
     }
     try {
-      this.finance.saveStaff({ ...this.staffForm.getRawValue(), id: this.editing() });
+      await this.finance.saveStaff({ ...this.staffForm.getRawValue(), id: this.editing() });
       this.cancelStaff();
       this.error.set('');
       this.ui.notify('Salary schedule updated.');
@@ -264,14 +264,14 @@ export class PayrollPage {
       this.error.set((e as Error).message);
     }
   }
-  saveAdjustment(): void {
+  async saveAdjustment(): Promise<void> {
     this.adjustForm.markAllAsTouched();
     if (this.adjustForm.invalid) {
       this.error.set('Choose a chef, month, reason and a positive adjustment amount.');
       return;
     }
     try {
-      this.finance.adjustment(this.adjustForm.getRawValue());
+      await this.finance.adjustment(this.adjustForm.getRawValue());
       this.month.set(this.adjustForm.controls.month.value);
       this.adjustForm.patchValue({ reason: '', amount: 0 });
       this.error.set('');
@@ -280,19 +280,19 @@ export class PayrollPage {
       this.error.set((e as Error).message);
     }
   }
-  removeAdjustment(id: string): void {
+  async removeAdjustment(id: string): Promise<void> {
     try {
-      this.finance.removeAdjustment(id);
+      await this.finance.removeAdjustment(id);
       this.ui.notify('Adjustment removed.');
     } catch (e) {
       this.error.set((e as Error).message);
     }
   }
-  exportReport(): void {
+  async exportReport(): Promise<void> {
     try {
       this.ui.download(
         'chefshop-payroll-' + this.month() + '.json',
-        this.finance.report(this.month()),
+        await this.finance.report(this.month()),
       );
       this.ui.notify('Monthly salary report generated.');
     } catch (e) {

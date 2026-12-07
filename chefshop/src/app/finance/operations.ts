@@ -74,7 +74,8 @@ export class OperationsPage {
       .filter((t) => t.type === 'expense')
       .reduce((n, t) => n + t.amount, 0),
   );
-  pay = computed(() => this.finance.payroll(this.month()).reduce((n, p) => n + p.net, 0));
+  payroll = this.finance.payroll(this.month);
+  pay = computed(() => this.payroll().reduce((n, p) => n + p.net, 0));
   net = computed(() => this.sales() - this.expenses() - this.pay());
   departmentSales = computed(() =>
     this.departments.map((d) =>
@@ -255,7 +256,7 @@ export class ProfitabilityPage {
     this.form.reset({ productKey: '', month: this.month(), units: 0, unitCost: 0 });
     this.error.set('');
   }
-  save(): void {
+  async save(): Promise<void> {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.error.set('Choose a product and month, whole units, and a non-negative cost.');
@@ -263,7 +264,7 @@ export class ProfitabilityPage {
     }
     try {
       const v = this.form.getRawValue();
-      this.finance.savePerformance({ ...v, id: this.editing() });
+      await this.finance.savePerformance({ ...v, id: this.editing() });
       this.month.set(v.month);
       this.cancel();
       this.ui.notify('Product performance saved.');

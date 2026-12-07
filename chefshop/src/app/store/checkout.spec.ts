@@ -2,16 +2,17 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CheckoutPage } from './checkout';
 import { StorageService } from '../core/storage.service';
-import { MemoryStorage } from '../core/test-storage';
+import { testProviders, useSampleState } from '../core/test-storage';
 import { CartService } from '../core/cart.service';
 import { CatalogService } from '../core/catalog.service';
 describe('Checkout form state', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
       imports: [CheckoutPage],
-      providers: [provideRouter([]), { provide: StorageService, useClass: MemoryStorage }],
+      providers: [provideRouter([]), ...testProviders],
     }),
   );
+  beforeEach(() => useSampleState());
   it('restores delivery and card validation without saving card details', () => {
     const storage = TestBed.inject(StorageService);
     storage.write(
@@ -36,6 +37,10 @@ describe('Checkout form state', () => {
     const saved = storage.read<Record<string, string>>('checkout', {}, true);
     expect(saved['cardNumber']).toBeUndefined();
     expect(saved['cvc']).toBeUndefined();
+    expect(saved['name']).toBeUndefined();
+    expect(saved['phone']).toBeUndefined();
+    expect(saved['email']).toBeUndefined();
+    expect(saved['address']).toBeUndefined();
   });
   it('removes the delivery fee and address requirement for pickup', () => {
     const f = TestBed.createComponent(CheckoutPage),

@@ -1,0 +1,49 @@
+{
+  "browser": "158.0.4370.45",
+  "build": "Angular development server on localhost with Laravel and MySQL",
+  "method": "One admin session. Six alternating reloads of /#/performance; routing interception enabled in both conditions; added 300 ms before forwarding GET /api/bootstrap in delayed trials. Latencies are observed tab measurements.",
+  "results": [
+    {
+      "trial": 1,
+      "addedBootstrapDelayMs": 0,
+      "firstContentfulPaintMs": 1636,
+      "navigationMs": 77,
+      "apiBootstrapRoundTripMs": 1102
+    },
+    {
+      "trial": 1,
+      "addedBootstrapDelayMs": 300,
+      "firstContentfulPaintMs": 1352,
+      "navigationMs": 33,
+      "apiBootstrapRoundTripMs": 977
+    },
+    {
+      "trial": 2,
+      "addedBootstrapDelayMs": 0,
+      "firstContentfulPaintMs": 812,
+      "navigationMs": 40,
+      "apiBootstrapRoundTripMs": 526
+    },
+    {
+      "trial": 2,
+      "addedBootstrapDelayMs": 300,
+      "firstContentfulPaintMs": 692,
+      "navigationMs": 37,
+      "apiBootstrapRoundTripMs": 523
+    },
+    {
+      "trial": 3,
+      "addedBootstrapDelayMs": 0,
+      "firstContentfulPaintMs": 736,
+      "navigationMs": 39,
+      "apiBootstrapRoundTripMs": 542
+    },
+    {
+      "trial": 3,
+      "addedBootstrapDelayMs": 300,
+      "firstContentfulPaintMs": 820,
+      "navigationMs": 40,
+      "apiBootstrapRoundTripMs": 625
+    }
+  ]
+}

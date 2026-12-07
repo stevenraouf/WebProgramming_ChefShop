@@ -1,0 +1,27 @@
+ChefShop backend verification | 6 December 2026
+Runtime: PHP 8.4.28, Laravel 12, MySQL 8.4.13. Live API: http://127.0.0.1:8000/api
+
+Isolated suite
+Command from backend/: php vendor/bin/phpunit
+PHPUnit 11.5.58. Passed 10 tests and 115 assertions against an isolated in-memory SQLite database.
+Includes signup and profile subscription confirmation, account CRUD, role and record ownership,
+server-side catalog pricing, payment idempotency, allowance approval, monthly report snapshots,
+department CRUD, and salary arithmetic.
+
+Live HTTP session checks
+Command from project root: python backend/tests/live_smoke.py
+Driver: Python standard library with independent session cookie jars, real Laravel CSRF middleware,
+the local MySQL database and an unmodified first-party session flow.
+
+PASS  Guest bootstrap returned 38 products and initialized session, CSRF and display cookies.
+PASS  Missing CSRF header returned 419. With the header, preference update persisted across requests.
+PASS  Guest checkout calculated EGP 320 from MySQL prices. Retry kept one receipt and another session received 404.
+PASS  New registration received the student role. Its cookie authenticated profile reads and updates.
+PASS  Student bootstrap omitted financial administration data. Payroll returned 403 and another student's invoice returned 404.
+PASS  Chef received only their own payroll and assignments. Other chefs' allowances and event financial totals were omitted.
+PASS  Accounting created, read, edited and removed its test ledger entry. Admin-only access updates returned 403.
+PASS  Accounting issued a test invoice. Student recorded EGP 20 against EGP 120. Replay reused the receipt and overpayment returned 422.
+PASS  Deleting the synthetic account closed the session and subsequent login was rejected. Financial history was retained.
+
+The live script uses synthetic classroom data. Each run retains its guest order, closed user audit row,
+and invoice/payment pair. All printed evidence excludes session cookies, passwords, card details and email addresses.

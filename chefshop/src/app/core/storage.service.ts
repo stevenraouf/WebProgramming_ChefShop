@@ -7,7 +7,7 @@ export class StorageService {
       const raw = (session ? sessionStorage : localStorage).getItem('chefshop:' + key);
       return raw ? JSON.parse(raw) : fallback;
     } catch {
-      this.warning.set('Saved data could not be read. This session will use demo defaults.');
+      this.warning.set('Saved data could not be read. Your saved choice could not be restored.');
       return fallback;
     }
   }
@@ -20,29 +20,23 @@ export class StorageService {
       );
     }
   }
+  hasLegacyData(): boolean {
+    try {
+      return (
+        localStorage.getItem('chefshop:database') !== null ||
+        sessionStorage.getItem('chefshop:guest-orders') !== null
+      );
+    } catch {
+      return false;
+    }
+  }
+  removeLegacyData(): void {
+    this.remove('database');
+    for (const key of ['guest-orders', 'last-order', 'session']) this.remove(key, true);
+  }
   remove(key: string, session = false): void {
     try {
       (session ? sessionStorage : localStorage).removeItem('chefshop:' + key);
     } catch {}
-  }
-  cookie(name: string, value: string, days = 365): void {
-    document.cookie =
-      'chefshop_' +
-      encodeURIComponent(name) +
-      '=' +
-      encodeURIComponent(value) +
-      '; Max-Age=' +
-      days * 86400 +
-      '; Path=/; SameSite=Lax' +
-      (location.protocol === 'https:' ? '; Secure' : '');
-  }
-  readCookie(name: string): string {
-    const prefix = 'chefshop_' + encodeURIComponent(name) + '=';
-    return decodeURIComponent(
-      document.cookie
-        .split('; ')
-        .find((c) => c.startsWith(prefix))
-        ?.slice(prefix.length) || '',
-    );
   }
 }

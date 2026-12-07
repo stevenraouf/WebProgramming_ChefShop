@@ -10,108 +10,165 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { AuthService } from './auth.service';
 import { DatabaseService } from './database.service';
 import { StorageService } from './storage.service';
-import { MemoryStorage } from './test-storage';
+import { testProviders, sampleState, useSampleState } from './test-storage';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { CatalogService } from './catalog.service';
 import { CartService } from './cart.service';
 import { FinanceService } from './finance.service';
 import { OrderService } from './order.service';
 import { roleGuard, safeReturnUrl } from './guards';
 import { demoCard, expiry, passwordMatch } from './validators';
-import { PayRow } from './models';
+
 const setup = () =>
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: StorageService, useClass: MemoryStorage }],
+    providers: [provideRouter([]), ...testProviders],
   });
-describe('Authentication and authorization', () => {
-  let auth: AuthService;
+describe('Server session and actor-scoped state', () => {
+  let auth: AuthService, db: DatabaseService, http: HttpTestingController;
   beforeEach(() => {
     setup();
     auth = TestBed.inject(AuthService);
+    db = TestBed.inject(DatabaseService);
+    http = TestBed.inject(HttpTestingController);
   });
-  it('verifies the demo password and creates a tab-scoped session', async () => {
-    await auth.login('alex', 'ChefShop@2026');
+  afterEach(() => http.verify());
+  it('hydrates from the server independently of legacy browser records', async () => {
+    const storage = TestBed.inject(StorageService);
+    storage.write('database', { users: ['private'] });
+    storage.write('session', { id: 'admin' }, true);
+    const ready = db.initialize();
+    http.expectOne('/api/bootstrap').flush(sampleState('alex'));
+    await ready;
     expect(auth.user()?.role).toBe('student');
-    expect(TestBed.inject(StorageService).read('session', null, true)).toBeTruthy();
+    expect(storage.read<unknown>('database', null)).toEqual({ users: ['private'] });
+    expect(storage.read<unknown>('session', null, true)).toEqual({ id: 'admin' });
   });
-  it('rejects an incorrect password without a session', async () => {
-    await expectAsync(auth.login('admin', 'wrong-password')).toBeRejectedWithError();
-    expect(auth.user()).toBeNull();
-  });
-  it('clears the session on logout', async () => {
-    await auth.login('alex', 'ChefShop@2026');
-    auth.logout();
-    expect(auth.user()).toBeNull();
+  it('accepts the server login identity and keeps credentials out of browser storage', async () => {
+    const done = auth.login(' alex ', 'example');
+    const req = http.expectOne('/api/login');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ username: 'alex', password: 'example' });
+    req.flush({ message: 'Signed in' });
+    await Promise.resolve();
+    await Promise.resolve();
+    http.expectOne('/api/bootstrap').flush(sampleState('alex'));
+    await done;
+    expect(auth.user()?.role).toBe('student');
     expect(TestBed.inject(StorageService).read('session', null, true)).toBeNull();
   });
-  it('creates student accounts with masked cards and salted hashes', async () => {
-    await auth.signup({
-      username: 'newstudent',
-      name: 'Test Student',
-      email: 'test@example.com',
+  it('shows server validation feedback without creating a session', async () => {
+    const done = auth.login('admin', 'invalid');
+    http
+      .expectOne('/api/login')
+      .flush({ message: 'Credentials are incorrect.' }, { status: 422, statusText: 'Invalid' });
+    await expectAsync(done).toBeRejectedWithError('Credentials are incorrect.');
+    expect(auth.user()).toBeNull();
+  });
+  it('sends only masked payment information on student registration', async () => {
+    const done = auth.signup({
+      username: 'alex',
+      name: 'New Alex',
+      email: 'alex@example.test',
       password: 'CoursePass1',
-      picture: 'assets/figma/imgFrame.svg',
-      cardNumber: '4242424242424242',
+      picture: '',
+      cardNumber: '4242 4242 4242 4242',
       expiry: '12/28',
       cuisine: 'Italy',
       vegetarian: true,
       newsletter: false,
     });
-    const u = auth.user()!;
-    expect(u.role).toBe('student');
-    expect(u.card?.last4).toBe('4242');
-    expect(JSON.stringify(u)).not.toContain('4242424242424242');
-    expect(u.passwordHash).not.toBe('CoursePass1');
-    expect(u.salt).toBeTruthy();
+    const req = http.expectOne('/api/register');
+    expect(req.request.body.card.last4).toBe('4242');
+    expect(req.request.body.cardNumber).toBeUndefined();
+    expect(req.request.body.role).toBeUndefined();
+    req.flush(
+      { errors: { username: ['That username is already taken.'] } },
+      { status: 422, statusText: 'Invalid' },
+    );
+    await expectAsync(done).toBeRejectedWithError('That username is already taken.');
   });
-  it('rejects duplicate usernames', async () => {
-    await expectAsync(
-      auth.signup({
-        username: 'alex',
-        name: 'Another Alex',
-        email: 'other@example.com',
-        password: 'CoursePass1',
-        picture: '',
-        cardNumber: '4242424242424242',
-        expiry: '12/28',
-        cuisine: 'All',
-        vegetarian: false,
-        newsletter: false,
-      }),
-    ).toBeRejectedWithError('That username is already taken.');
+  it('forwards a profile edit and keeps the old data when validation fails', async () => {
+    useSampleState('alex');
+    const done = auth.updateProfile({ email: 'bad' });
+    const req = http.expectOne('/api/profile');
+    expect(req.request.method).toBe('PATCH');
+    req.flush(
+      { errors: { email: ['Enter a valid email.'] } },
+      { status: 422, statusText: 'Invalid' },
+    );
+    await expectAsync(done).toBeRejectedWithError('Enter a valid email.');
+    expect(auth.user()?.email).not.toBe('bad');
   });
-  it('prevents accounting from changing roles', async () => {
-    await auth.login('accounts', 'ChefShop@2026');
-    expect(() => auth.updateAccess('student-1', 'admin', true)).toThrowError();
+  it('requires server confirmation before closing an account', async () => {
+    useSampleState('alex');
+    const done = auth.deleteProfile('incorrect');
+    const req = http.expectOne('/api/profile');
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.body.password).toBe('incorrect');
+    req.flush({ message: 'Incorrect password.' }, { status: 422, statusText: 'Invalid' });
+    await expectAsync(done).toBeRejectedWithError('Incorrect password.');
+    expect(auth.user()?.username).toBe('alex');
   });
-  it('allows an admin to disable another account', async () => {
-    await auth.login('admin', 'ChefShop@2026');
-    auth.updateAccess('student-2', 'student', false);
-    expect(
-      TestBed.inject(DatabaseService)
-        .data()
-        .users.find((u) => u.id === 'student-2')?.active,
-    ).toBeFalse();
+  it('clears private state and the checkout draft after a server logout', async () => {
+    useSampleState('alex');
+    const storage = TestBed.inject(StorageService);
+    storage.write('checkout', { slot: 'old' }, true);
+    const done = auth.logout();
+    http.expectOne('/api/logout').flush({ message: 'Signed out' });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(auth.user()).toBeNull();
+    expect(storage.read('checkout', null, true)).toBeNull();
+    http.expectOne('/api/bootstrap').flush(sampleState());
+    await done;
   });
-  it('redirects guests to login and students away from financial routes', async () => {
+  it('redirects guests to login and students away from finance routes', async () => {
+    spyOn(db, 'initialize').and.resolveTo();
     const router = TestBed.inject(Router),
-      route = { data: { roles: ['admin', 'accounting'] } } as unknown as ActivatedRouteSnapshot,
-      state = { url: '/payroll' } as RouterStateSnapshot;
-    const guest = TestBed.runInInjectionContext(() => roleGuard(route, state));
-    expect(router.serializeUrl(guest as UrlTree)).toContain('/login');
-    await auth.login('alex', 'ChefShop@2026');
-    const denied = TestBed.runInInjectionContext(() => roleGuard(route, state));
-    expect(router.serializeUrl(denied as UrlTree)).toBe('/forbidden');
+      route = { data: { roles: ['admin', 'accounting'] } } as unknown as ActivatedRouteSnapshot;
+    const state = { url: '/payroll' } as RouterStateSnapshot;
+    expect(
+      router.serializeUrl(
+        (await TestBed.runInInjectionContext(() => roleGuard(route, state))) as UrlTree,
+      ),
+    ).toContain('/login');
+    useSampleState('alex');
+    expect(
+      router.serializeUrl(
+        (await TestBed.runInInjectionContext(() => roleGuard(route, state))) as UrlTree,
+      ),
+    ).toBe('/forbidden');
   });
-  it('rejects external return URLs', () => {
-    expect(safeReturnUrl('//evil.example')).toBeNull();
-    expect(safeReturnUrl('https://evil.example')).toBeNull();
+  it('accepts an internal return route', () => {
+    expect(safeReturnUrl('//other.example')).toBeNull();
+    expect(safeReturnUrl('https://other.example')).toBeNull();
     expect(safeReturnUrl('/profile')).toBe('/profile');
+  });
+  it('rejects a repeated in-flight write to the same resource', async () => {
+    const first = db.mutate('PATCH', 'profile', { name: 'Chef' });
+    await expectAsync(db.mutate('PATCH', 'profile', { name: 'Chef' })).toBeRejectedWithError(
+      'Your request is already being processed.',
+    );
+    http
+      .expectOne('/api/profile')
+      .flush({ message: 'Invalid name' }, { status: 422, statusText: 'Invalid' });
+    await expectAsync(first).toBeRejected();
+  });
+  it('keeps committed writes successful if the following refresh fails', async () => {
+    const done = db.mutate('POST', 'invoices', {});
+    http.expectOne('/api/invoices').flush({ message: 'Saved' });
+    await Promise.resolve();
+    await Promise.resolve();
+    http.expectOne('/api/bootstrap').flush({}, { status: 503, statusText: 'Unavailable' });
+    expect((await done).message).toBe('Saved');
+    expect(db.unavailable()).toContain('saved');
   });
 });
 describe('Cart calculations', () => {
   let cart: CartService, catalog: CatalogService;
   beforeEach(() => {
     setup();
+    useSampleState();
     cart = TestBed.inject(CartService);
     catalog = TestBed.inject(CatalogService);
   });
@@ -150,142 +207,101 @@ describe('Cart calculations', () => {
     expect(restored.subtotal()).toBe(320);
   });
 });
-describe('Institute finance rules', () => {
-  let auth: AuthService, finance: FinanceService;
-  beforeEach(async () => {
+describe('Finance service and store API', () => {
+  let finance: FinanceService, db: DatabaseService;
+  beforeEach(() => {
     setup();
-    auth = TestBed.inject(AuthService);
+    useSampleState('accounts');
     finance = TestBed.inject(FinanceService);
-    await auth.login('accounts', 'ChefShop@2026');
+    db = TestBed.inject(DatabaseService);
   });
-  it('reconciles approved event allowances to monthly payroll', () => {
-    expect(finance.payroll('2026-11').reduce((n, r) => n + r.net, 0)).toBe(46400);
-    finance.approveEvent('event-winter');
-    expect(finance.payroll('2026-11').reduce((n, r) => n + r.net, 0)).toBe(48000);
-    expect(finance.payroll('2026-11')[0].net).toBe(17000);
-    finance.approveEvent('event-winter');
-    expect(finance.payroll('2026-11')[0].net).toBe(17000);
+  it('derives a partial balance and settlement status from recorded payments', () => {
+    const invoice = {
+      id: 'test',
+      studentId: 'student-1',
+      module: 'Pasta',
+      amount: 700,
+      due: '2026-12-10',
+      created: '2026-12-01',
+      payments: [{ id: 'p', date: '2026-12-02', method: 'Test', amount: 150, receiptId: 'r' }],
+    };
+    expect(finance.balance(invoice)).toBe(550);
+    expect(finance.status(invoice)).toBe('Part paid');
+    invoice.payments[0].amount = 700;
+    expect(finance.status(invoice)).toBe('Paid');
   });
-  it('applies deductions and rejects a negative net salary', () => {
-    finance.adjustment({
-      staffId: 'chef-nadia',
-      month: '2026-11',
-      type: 'deduction',
-      reason: 'Demo adjustment',
-      amount: 500,
+  it('uses the server ledger for department create, edit and delete actions', async () => {
+    const save = spyOn(db, 'mutate').and.resolveTo({ message: 'Saved' });
+    const entry = db.data().transactions[0],
+      { id, ...fields } = entry;
+    await finance.saveTransaction({ ...entry, id: '' });
+    expect(save).toHaveBeenCalledWith('POST', 'transactions', fields);
+    await finance.saveTransaction(entry);
+    expect(save).toHaveBeenCalledWith('PATCH', 'transactions/' + id, fields);
+    await finance.removeTransaction(id);
+    expect(save).toHaveBeenCalledWith('DELETE', 'transactions/' + id);
+  });
+  it('downloads the snapshot returned by Laravel', async () => {
+    const report = { month: '2026-11', total: 46400, rows: [] };
+    spyOn(db, 'mutate').and.resolveTo(report);
+    expect(await finance.report('2026-11')).toEqual(jasmine.objectContaining({ total: 46400 }));
+  });
+  it('uses the same retry key after an ambiguous payment failure', async () => {
+    const requests: string[] = [];
+    const mutate = spyOn(db, 'mutate');
+    mutate.and.callFake(async (_method, _path, body) => {
+      requests.push((body as { requestId: string }).requestId);
+      throw Error('Offline');
     });
-    expect(finance.payroll('2026-11')[0].net).toBe(15500);
-    expect(() =>
-      finance.adjustment({
-        staffId: 'chef-nadia',
-        month: '2026-11',
-        type: 'deduction',
-        reason: 'Too much',
-        amount: 20000,
-      }),
-    ).toThrowError();
+    await expectAsync(finance.payInvoice('a', 125, 'Cash')).toBeRejected();
+    await expectAsync(finance.payInvoice('a', 125, 'Cash')).toBeRejected();
+    expect(requests[0]).toBeTruthy();
+    expect(requests[0]).toBe(requests[1]);
+    await expectAsync(finance.payInvoice('a', 150, 'Cash')).toBeRejected();
+    expect(requests[2]).not.toBe(requests[0]);
   });
-  it('generates an immutable monthly report snapshot', () => {
-    const report = finance.report('2026-11') as { month: string; total: number; rows: PayRow[] };
-    expect(report.total).toBe(46400);
-    expect(report.month).toBe('2026-11');
-    finance.approveEvent('event-winter');
-    expect(report.total).toBe(46400);
-    expect(finance.db.data().reports[0].total).toBe(46400);
-  });
-  it('supports partial invoice payments and prevents overpayment', () => {
-    const id = 'INV-2026-001',
-      receipt = finance.payInvoice(id, 1000, 'Campus cash · Demo');
-    expect(receipt.startsWith('MF-')).toBeTrue();
-    const i = finance.invoices().find((i) => i.id === id)!;
-    expect(finance.balance(i)).toBe(1400);
-    expect(finance.status(i)).toBe('Part paid');
-    expect(() => finance.payInvoice(id, 1401, 'Campus cash · Demo')).toThrowError();
-    finance.payInvoice(id, 1400, 'Campus cash · Demo');
-    expect(finance.status(finance.invoices().find((i) => i.id === id)!)).toBe('Paid');
-  });
-  it('creates invoices for students and rejects invalid amounts', () => {
-    finance.createInvoice({
-      studentId: 'student-2',
-      module: 'New module',
-      amount: 1200,
-      due: '2026-12-01',
-    });
-    expect(finance.invoices().length).toBe(4);
-    expect(() =>
-      finance.createInvoice({
-        studentId: 'student-2',
-        module: 'Bad invoice',
-        amount: -1,
-        due: '2026-12-01',
-      }),
-    ).toThrowError();
-  });
-  it('enforces student ownership and blocks financial mutations', async () => {
-    auth.logout();
-    await auth.login('alex', 'ChefShop@2026');
-    expect(finance.invoices().every((i) => i.studentId === 'student-1')).toBeTrue();
-    expect(() => finance.payInvoice('INV-2026-003', 100, 'Demo card •••• 4242')).toThrowError();
-    expect(() => finance.approveEvent('event-winter')).toThrowError();
-    expect(() => finance.report('2026-11')).toThrowError();
-  });
-  it('restricts chef salary views to the signed-in chef', async () => {
-    auth.logout();
-    await auth.login('nadia', 'ChefShop@2026');
-    expect(finance.payroll('2026-11').length).toBe(1);
-    expect(finance.payroll('2026-11')[0].name).toBe('Nadia Hassan');
-  });
-  it('adds, edits and deletes a department transaction', () => {
-    finance.saveTransaction({
-      id: '',
-      date: '2026-11-09',
-      department: 'Kitchen',
-      type: 'expense',
-      category: 'ingredients',
-      description: 'Fresh basil',
-      amount: 45,
-    });
-    const added = finance.db.data().transactions.at(-1)!;
-    finance.saveTransaction({ ...added, amount: 55 });
-    expect(finance.db.data().transactions.at(-1)!.amount).toBe(55);
-    finance.removeTransaction(added.id);
-    expect(finance.db.data().transactions.some((t) => t.id === added.id)).toBeFalse();
-  });
-});
-describe('Checkout and order privacy', () => {
-  beforeEach(() => setup());
-  it('calculates delivery totals and empties the bag after a successful order', () => {
+  it('submits product options and quantities, leaving price calculation to Laravel', async () => {
     const cart = TestBed.inject(CartService),
       catalog = TestBed.inject(CatalogService),
-      orders = TestBed.inject(OrderService),
-      p = catalog.get('alfredo')!;
-    cart.add(p, catalog.options(p)[0].label, 1);
-    const order = orders.place({
+      service = TestBed.inject(OrderService);
+    const product = catalog.get('alfredo')!,
+      option = catalog.options(product)[0].label;
+    cart.add(product, option, 1);
+    const submit = spyOn(db, 'submitOnce').and.resolveTo({ id: 'CS-01', total: 190 });
+    const draft = {
       contact: {
-        name: 'Alex Morgan',
-        email: 'alex@example.com',
+        name: 'Alex',
+        email: 'alex@example.test',
         phone: '01000000000',
-        address: '12 Olive Street',
+        address: '10 Olive Lane',
       },
-      fulfillment: 'delivery',
+      fulfillment: 'delivery' as const,
       slot: 'Today · 14:00–16:00',
-      payment: 'Cash on delivery',
+      payment: 'Pay on delivery',
+    };
+    const result = await service.place(draft);
+    expect(submit).toHaveBeenCalledWith('orders', {
+      ...draft,
+      items: [{ productKey: 'alfredo', option, qty: 1 }],
     });
-    expect(order.total).toBe(190);
-    expect(order.fee).toBe(30);
+    expect(result.total).toBe(190);
     expect(cart.count()).toBe(0);
-    expect(orders.get(order.id)?.id).toBe(order.id);
-    expect(TestBed.inject(DatabaseService).data().orders.length).toBe(0);
   });
-  it('does not produce a confirmation order from an empty bag', () => {
-    expect(() =>
+  it('keeps the bag intact when the server refuses checkout', async () => {
+    const cart = TestBed.inject(CartService),
+      catalog = TestBed.inject(CatalogService);
+    const product = catalog.get('alfredo')!;
+    cart.add(product, catalog.options(product)[0].label, 1);
+    spyOn(db, 'submitOnce').and.rejectWith(Error('Unavailable option.'));
+    await expectAsync(
       TestBed.inject(OrderService).place({
-        contact: { name: 'Alex', email: 'a@example.com', phone: '01000000000', address: '' },
+        contact: { name: 'a', email: 'e', phone: '1', address: '' },
         fulfillment: 'pickup',
-        slot: 'Today',
-        payment: 'Cash',
+        slot: 'today',
+        payment: 'pay',
       }),
-    ).toThrowError('Your bag is empty.');
+    ).toBeRejectedWithError('Unavailable option.');
+    expect(cart.count()).toBe(1);
   });
 });
 describe('Form validators', () => {

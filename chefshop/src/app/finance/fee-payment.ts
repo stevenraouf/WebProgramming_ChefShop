@@ -23,7 +23,7 @@ import { Heading, ErrorMessage } from '../shared/shared';
         <div class="form-layout">
           <section class="panel">
             <h2>{{ i.module }}</h2>
-            <p>{{ auth.user()!.name }} · {{ i.id }}</p>
+            <p>{{ auth.user()?.name }} · {{ i.id }}</p>
             <div class="summary">
               <span>Invoice amount</span><b>{{ i.amount | currency: 'EGP' : 'code' }}</b>
             </div>
@@ -99,7 +99,8 @@ export class FeePaymentPage {
   constructor() {
     this.form.controls.amount.setValue(this.invoice() ? this.finance.balance(this.invoice()!) : 0);
   }
-  pay(): void {
+  async pay(): Promise<void> {
+    if (this.busy()) return;
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.error.set(
@@ -109,7 +110,7 @@ export class FeePaymentPage {
     }
     this.busy.set(true);
     try {
-      const id = this.finance.payInvoice(
+      const id = await this.finance.payInvoice(
         this.invoice()!.id,
         this.form.controls.amount.value,
         'Demo card •••• 4242',
@@ -148,7 +149,7 @@ export class FeePaymentPage {
           <dt>Remaining balance</dt>
           <dd>{{ finance.balance(r.invoice) | currency: 'EGP' : 'code' }}</dd>
         </dl>
-        <p class="small muted">Frontend demo receipt. No payment was collected.</p>
+        <p class="small muted">Institute payment record. Card payments are simulated.</p>
       </section>
       <div class="actions">
         <a class="primary" routerLink="/fees">Fee records & history</a>

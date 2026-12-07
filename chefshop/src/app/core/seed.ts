@@ -10,8 +10,6 @@ export const SEED_DATABASE: AppDatabase = {
       role: 'admin',
       active: true,
       picture: '',
-      passwordHash: 'e36593f9aabf0b89ae0ccb827125fd1c0fd05c8143b0a1d1bfc30870995393ab',
-      salt: 'chefshop-demo-admin-1',
       card: null,
       preferences: {
         cuisine: 'All',
@@ -29,8 +27,6 @@ export const SEED_DATABASE: AppDatabase = {
       role: 'accounting',
       active: true,
       picture: '',
-      passwordHash: '69cc16458602ec4129b6987be205a325b9d1bce700b550728046e9fcb6df7446',
-      salt: 'chefshop-demo-account-1',
       card: null,
       preferences: {
         cuisine: 'All',
@@ -48,8 +44,6 @@ export const SEED_DATABASE: AppDatabase = {
       role: 'student',
       active: true,
       picture: '',
-      passwordHash: 'a75f98407a7d5e233ac2cfd938ae7ddeeb0befb6dbfa59ef4a5178c6d95e321d',
-      salt: 'chefshop-demo-student-1',
       card: {
         holder: 'Alex Morgan',
         last4: '4242',
@@ -71,8 +65,6 @@ export const SEED_DATABASE: AppDatabase = {
       role: 'chef',
       active: true,
       picture: '',
-      passwordHash: 'df06968a8fcdb1898d8db28aaa1cc653ee89c6307f8300b4fc0238010e59d9e6',
-      salt: 'chefshop-demo-chef-1',
       card: null,
       preferences: {
         cuisine: 'All',
@@ -90,8 +82,6 @@ export const SEED_DATABASE: AppDatabase = {
       role: 'student',
       active: true,
       picture: '',
-      passwordHash: '7c5fe97e8819e6eb395f1d1ee4e30a812f4e35e2ead9356144ab68a42ab0ae6c',
-      salt: 'chefshop-demo-student-2',
       card: {
         holder: 'Maya Ibrahim',
         last4: '4242',

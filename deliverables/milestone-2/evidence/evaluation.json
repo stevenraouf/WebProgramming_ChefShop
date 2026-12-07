@@ -1,0 +1,51 @@
+{
+  "storage_short": [
+    ["MySQL", "Users, product options, orders, invoices, payments, departmental entries and payroll.", "A role-filtered API shares durable financial records across devices."],
+    ["Server session", "Login identity and a random guest order owner key.", "A guest can reopen their own confirmation. The browser carries an opaque session cookie."],
+    ["Cookies", "Session, CSRF token, theme and consent. Laravel sets initial preferences.", "A return visit restores the theme. Same-origin requests can verify their CSRF token."],
+    ["Local storage", "The shopping bag.", "Customers can resume before checkout. Laravel looks up each accepted price."],
+    ["Tab storage", "Fulfillment choice, slot, payment-method choice and retry keys.", "Returning to the form restores selections. Contact details and card numbers stay outside the draft."]
+  ],
+  "auth_summary": "Laravel validates registration, assigns the student role, hashes the password and rotates the session on login. Angular uses the returned identity to show the right dashboard. Middleware checks the user's role and queries scope invoices, orders and pay to the permitted owner.",
+  "security_summary": "Database amounts use decimal fields. Passwords use Laravel's hash cast. Order contacts and demo card metadata are encrypted. The API accepts only the demo card ending 4242 and rejects full card numbers and CVC fields. A database-backed session can outlive a single request.",
+  "order_caption": "Guest order after refresh. One regular Alfredo totals EGP 160 for campus pickup.",
+  "finance_caption": "November payroll. Nadia's EGP 14,400 base and EGP 1,600 in event allowances give EGP 16,000 net.",
+  "tests_short": [["Angular","All 36 Jasmine/Karma tests passed. The production build succeeded."],["Laravel","10 PHPUnit tests passed with 115 assertions on an isolated SQLite database."],["Live API and MySQL","Nine HTTP scenarios passed, including guest order ownership, role restrictions, request retries, account deletion and invoice balance checks."]],
+  "fix_short": "The old checkout draft retained contact information on the device. The new form saves only fulfillment, slot and payment-method selections and narrows previously saved drafts when reopened.",
+  "dashboard_status": "The local administrator dashboard shows measurements from the current tab. Remote event export requires consent and an owner-provided LogRocket project ID. A hosted dashboard or received event has not been verified.",
+  "architecture_sources": "chefshop/src/app/app.routes.ts and core/database.service.ts &nbsp; | &nbsp; backend/routes/web.php, app/Http/Controllers/ and app/Services/Records.php",
+  "identity_how": "GET /api/bootstrap initializes the theme, consent and server session. POST /api/login verifies the supplied credentials and rotates the session. A later bootstrap response contains the permitted database snapshot. Angular's route guard reads the returned role.",
+  "profile_routes": [
+    ["Create","POST /api/register creates a student account and starts a session."],
+    ["Read","GET /api/profile returns the current user. The bootstrap response also supplies the profile used by the UI."],
+    ["Update","PATCH /api/profile accepts validated name, email, picture, card metadata or preferences."],
+    ["Delete","DELETE /api/profile checks the current password, closes the profile and ends the session."]
+  ],
+  "identity_deletion": "Deletion anonymizes profile fields and soft-deletes the user so finance references remain valid. The sole active administrator cannot delete that account. A newsletter opt-in during registration or a later preference change triggers a confirmation. Local mail goes to the Laravel log. Real delivery requires SMTP configuration.",
+  "identity_sources": "chefshop/src/app/core/auth.service.ts and guards.ts &nbsp; | &nbsp; backend/app/Http/Controllers/AccountController.php and app/Http/Middleware/Role.php",
+  "order_how": "Open a product, add one option and adjust its quantity in the bag. At checkout choose a slot and pickup or delivery. Angular submits POST /api/orders with a request ID. The server checks the options, quantities and fulfillment details.",
+  "order_trace": "OrderController reads product_options, multiplies each accepted unit price in cents by its quantity, adds the fee, then writes orders and order_lines. The database enforces a unique request ID per owner. GET /api/orders/{id} looks up an order owned by this user or this guest session.",
+  "order_sources": "chefshop/src/app/store/checkout.ts and core/order.service.ts &nbsp; | &nbsp; backend/app/Http/Controllers/OrderController.php and app/Services/Records.php",
+  "fees_how": "Accounting posts an invoice to /api/invoices. A student opens a permitted invoice and posts an amount and payment method to /api/invoices/{id}/payments. The returned receipt ID leads to the receipt screen.",
+  "fees_trace": "FinanceController locks the invoice row inside a transaction, checks student ownership and recalculates the balance. Each invoice and request ID form a unique payment pair. After a retry, the same receipt can be returned without a second installment.",
+  "fees_sources": "chefshop/src/app/finance/fees.ts and fee-payment.ts &nbsp; | &nbsp; backend/app/Http/Controllers/FinanceController.php, method pay",
+  "payroll_trace": "GET /api/payroll?month=2026-11 returns the month's computed rows. POST /api/reports creates a dated snapshot in payroll_reports. The report includes a month, total and rows. Downloading its JSON gives a portable copy of that snapshot.",
+  "payroll_sources": "chefshop/src/app/finance/payroll.ts, events.ts and chef.ts &nbsp; | &nbsp; backend/app/Services/Payroll.php and app/Http/Controllers/FinanceController.php",
+  "budget_sources": "chefshop/src/app/finance/budgets.ts and operations.ts &nbsp; | &nbsp; chefshop/src/app/core/finance.service.ts &nbsp; | &nbsp; backend/database/seeders/institute.json",
+  "metrics_how": "Use the same tab to open the store, navigate and trigger an API operation. Sign in as admin and open #/performance. The panel shows the latest value, mean and sample count. Reloading starts a new document and a new set of measurements.",
+  "metric_rows": [
+    ["First contentful paint","Document start to the browser's first-contentful-paint entry.",""],
+    ["Navigation","Angular NavigationStart to NavigationEnd for one completed route change.",""],
+    ["API round trip","/api/ request dispatch to the response or failure, including network and server time.",""]
+  ],
+  "dashboard_recipe": "Add the public organization/project ID to the chefshop-logrocket-app meta tag and opt in under Cookie preferences. In LogRocket, create three Total Events time-series charts, one each for ChefShop Paint, ChefShop Navigation and ChefShop API. Group by durationBand. Inspect durationMs on an individual event. DOM, network and console recording are disabled.",
+  "metrics_sources": "chefshop/src/app/monitoring/performance.ts and dashboard.ts &nbsp; | &nbsp; chefshop/src/index.html",
+  "tests_how": "Run the Angular specs and production build in chefshop, then the Laravel suite in backend. Open the local development application for a browser run against the separate MySQL evaluation database.",
+  "tests_long": [["Angular","36 Jasmine/Karma tests passed. The production build succeeded. Request tests check account actions, guards, masked card data, ambiguous write retries and server errors."],["Laravel suite","10 tests and 115 assertions passed on isolated SQLite. Coverage includes role and owner scope, profile lifecycle, newsletter opt-in, monthly reports and retry behavior."],["Live API with MySQL","Nine scenario groups passed using separate cookie sessions. A request missing the CSRF token produced HTTP 419. The server priced a guest order at EGP 320. A student paid EGP 20 of 120 and a retry returned the same receipt."],["Browser","The live Angular UI showed guest checkout and reload, a separate session denied that receipt, role-specific workspaces, the admin performance page and a disposable account's create/edit/delete flow."]],
+  "fix_full": "The earlier checkout draft saved contact fields with the selected fulfillment choice. The current form copies only fulfillment, slot and payment-method choice into session storage. It also replaces an older draft with those three fields on restore. A shopper can return to the selected slot while keeping personal and card inputs outside that draft.",
+  "troubleshoot": "Connection refused on port 4200 means the browser could not reach Angular. If the page shell appears but bootstrap fails, inspect /api/bootstrap, the dev proxy, the Laravel process and its MySQL connection. For a 419 response, reload the page to renew the session and CSRF token.",
+  "test_sources": "chefshop/src/app/core/services.spec.ts and store/checkout.spec.ts &nbsp; | &nbsp; backend/tests/Unit, tests/Feature and tests/live_smoke.py &nbsp; | &nbsp; deliverables/milestone-2/evidence/server-qa.txt",
+  "run": "On Steven's Windows workstation, open PowerShell at the repository root and run <b>.&#92;start-chefshop.ps1</b>. Keep the terminal open and visit <b>http://localhost:4200/#/</b>. On a fresh machine, follow the root README to create the MySQL database, set backend/.env and install Composer/npm dependencies. From backend run <b>php artisan key:generate</b> once, then <b>php artisan migrate --seed</b>. Run <b>php artisan serve</b> in backend and <b>npm start</b> in chefshop in separate terminals.",
+  "accounts": "Local sample accounts use <b>ChefShop@2026</b>. Choose <b>alex</b> for student fees, <b>nadia</b> for chef earnings, <b>accounts</b> for finance, and <b>admin</b> for user administration and the performance panel.",
+  "handoff": "The team still needs to confirm its registered name and three member emails. The course identifies the shared Drive link in the idea registration sheet as the delivery method."
+}

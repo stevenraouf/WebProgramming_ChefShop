@@ -257,14 +257,14 @@ export class FeesPage {
   student(id: string): string {
     return this.finance.db.data().users.find((u) => u.id === id)?.name || id;
   }
-  createInvoice(): void {
+  async createInvoice(): Promise<void> {
     this.invoiceForm.markAllAsTouched();
     if (this.invoiceForm.invalid) {
       this.error.set('Choose a student, enter a module, positive amount and due date.');
       return;
     }
     try {
-      this.finance.createInvoice(this.invoiceForm.getRawValue());
+      await this.finance.createInvoice(this.invoiceForm.getRawValue());
       this.invoiceForm.reset({ studentId: '', module: '', amount: 2400, due: today() });
       this.error.set('');
       this.page.set(0);
@@ -279,14 +279,14 @@ export class FeesPage {
     this.paymentError.set('');
     document.getElementById('payment-form')?.scrollIntoView({ behavior: 'smooth' });
   }
-  markPayment(): void {
+  async markPayment(): Promise<void> {
     if (this.paymentForm.invalid) {
       this.paymentError.set('Enter a positive payment amount.');
       return;
     }
     try {
       const id = this.selectedId();
-      this.finance.payInvoice(
+      await this.finance.payInvoice(
         id,
         this.paymentForm.controls.amount.value,
         this.paymentForm.controls.method.value,

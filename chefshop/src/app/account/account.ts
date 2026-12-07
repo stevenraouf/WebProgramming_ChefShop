@@ -62,8 +62,8 @@ import { Heading, ErrorMessage } from '../shared/shared';
         </div>
       </details>
       <p class="small muted">
-        Course demonstration: sign-in and permissions are enforced in this browser. A server will be
-        added in the next milestone.
+        Sign in to access your institute workspace. ChefShop checks your role before returning
+        private records.
       </p>
     </section>
   </div>`,
