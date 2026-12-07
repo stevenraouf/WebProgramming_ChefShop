@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'together' => [
+        'key' => env('TOGETHER_API_KEY'),
+        'model' => env('TOGETHER_MODEL'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

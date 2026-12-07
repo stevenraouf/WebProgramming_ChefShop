@@ -1,0 +1,14 @@
+{
+  "testedAt": "2026-12-07T20:11:45.756Z",
+  "project": "mkknev/chefshop",
+  "method": "Fresh signed-out Edge session. Waited before consent, allowed monitoring, navigated to Shop and Academy, then changed the theme. Inspected the named events in the payloads of successful ingestion responses.",
+  "requestsBeforeConsent": 0,
+  "successfulIngestionRequests": 2,
+  "apiStatus": 200,
+  "events": [
+    "ChefShop Paint",
+    "ChefShop Navigation",
+    "ChefShop API"
+  ],
+  "sessionUrl": "https://app.logrocket.com/mkknev/chefshop/s/6-01a25222-2f0a-7ef4-b203-ae880aad1916/0"
+}

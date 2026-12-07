@@ -25,3 +25,28 @@ PASS  Deleting the synthetic account closed the session and subsequent login was
 
 The live script uses synthetic classroom data. Each run retains its guest order, closed user audit row,
 and invoice/payment pair. All printed evidence excludes session cookies, passwords, card details and email addresses.
+
+Newsletter SMTP verification | 7 December 2026
+Laravel sent the newsletter message over SMTP to a separate ChefShop Mailpit instance bound to
+127.0.0.1:1026. Its local inbox is available at http://127.0.0.1:8026/. Two temporary accounts used
+reserved example.test addresses and were closed after verification. No external relay was configured.
+PASS  Newsletter opt-in at registration delivered one message to the registered address.
+PASS  Registration without opt-in produced zero messages. Enabling the profile preference delivered one.
+PASS  Both captured messages contained the expected subject and personalized confirmation text.
+PASS  An unrelated profile change left the message count at one for each address.
+
+Full-stack regression and catalog assistant | 7 December 2026
+PASS  The final Laravel suite completed 14 tests and 152 assertions on isolated SQLite.
+      It also checked local catalog intent selection, the optional Together.ai request and
+      fallback after a simulated upstream failure. Provider responses were simulated.
+PASS  The Angular Jasmine/Karma suite completed 39 tests, including sales and chat regressions.
+PASS  Edge at 390 x 844 reached the live Laravel/MySQL catalog through the Angular chat route.
+      Greek meals under EGP 150 returned Spanakopita (90), Halloumi Veg Pita (135) and
+      Chicken Souvlaki Pita (140). A follow-up for Alfredo's portions returned EGP 160 and 200.
+      The product link opened the item. The fee link took a guest to login.
+
+
+Angular browser, Laravel and MySQL regression checks | 7 December 2026
+PASS  In an unused September 2031 ledger, Accounting entered EGP 125 of Kitchen sales and EGP 75 of Catering other income through Budgets. Budget income became EGP 200. Operations displayed sales of EGP 125 and direct costs of zero. Its rendered department sales chart had table values Kitchen 125, Catering 0 and Store 0. With monthly payroll of EGP 43,200, net moved from -43,200 to -43,000. Both tagged entries were deleted through the normal CSRF-protected API and the ledger was checked for their absence.
+PASS  On a 390 x 844 Edge viewport, normal motion mounted the hero video and used word-reveal, name-reveal and utensil-glow animations. System reduced motion replaced the video with a still and disabled the heading animation. Saving reduced motion on a disposable student profile also selected the still with system motion enabled. The meal-layer dialog opened and Escape closed it.
+PASS  A guest adding a meal started zero audio oscillators. With sound enabled on the temporary profile, Preview feedback sound and Add to bag each started one oscillator scheduled at 660 Hz. The browser test observed Web Audio calls; physical speaker output was not tested. The test accounts were closed, and the final bootstrap confirmed a guest session.

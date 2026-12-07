@@ -2,6 +2,11 @@ import { Routes } from '@angular/router';
 import { roleGuard } from './core/guards';
 export const routes: Routes = [
   {
+    path: 'assistant',
+    loadComponent: () => import('./assistant/chat').then((m) => m.ChatPage),
+    title: 'ChefShop · Ask the kitchen',
+  },
+  {
     path: '',
     loadComponent: () => import('./store/home').then((m) => m.HomePage),
     title: 'ChefShop · Three roots. One craving.',

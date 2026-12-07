@@ -12,9 +12,9 @@ def build_report(b, e, here, evidence_dir, members):
         ("Implementation", "Angular loads routes on demand and displays server results. Laravel checks credentials, validates changes and returns JSON. MySQL stores the records shared across browser sessions."),
     ], [.24,.76], size=10)
     b.title("Team and registration")
-    b.p("Working team name <b>ChefShop</b>. Four members are listed below. The registered team name and the remaining email addresses require team confirmation.")
+    b.p("Registered team &nbsp; <b>"+e["team_name"]+"</b> &nbsp;&nbsp; | &nbsp;&nbsp; Idea 6 &nbsp; ChefShop")
     b.table(["Member", "Student ID", "University email"], members, [.33,.19,.48],size=9.7)
-    b.box("Project identification", "ICS 511 Web Programming, Winter 2026. Idea 6 combines a culinary institute, a student-operated shop and departmental finance. The course brief lists 12 December 2026 as the submission deadline.")
+    b.box("Full-stack additions", "The in-app catalog assistant, Ask the kitchen, finds items by cuisine and budget. Newsletter opt-in triggers a confirmation email. A guest's server session links the visitor with their saved order.")
 
     b.begin("Architecture   /   Storage and access", "From the browser to the database",
             "A shopper sees estimated prices in the bag. At checkout Laravel looks up the chosen options and records the final price. This boundary also protects student and payroll records.")
@@ -28,7 +28,7 @@ def build_report(b, e, here, evidence_dir, members):
         ("Place the order.", "The checkout service sends the chosen lines and fulfillment details. Laravel validates the options and calculates item and delivery totals."),
         ("Open the confirmation.", "An order and its lines share a database transaction. The response identifies the saved order so the customer can review it."),
     ])
-    b.box("User experience", "A reload can restore the shopping flow. Authentication and role-specific data come from the server. A validation error leaves the form available for correction.")
+    b.box("What a shopper sees", "Success opens the order. Validation leaves the form ready to correct. An expired session prompts a retry. Refreshing reopens the guest's own order.")
 
     b.begin("Verification   /   Sample runs", "What the running system showed",
             "The two browser captures show the local application using its Laravel API. The checks below identify which parts of the stack were exercised.")
@@ -63,6 +63,7 @@ def build_guide(b,e,here,evidence_dir,members):
         (11,"Testing and diagnosis","Evidence, fixes and common failures","quality"),
         (12,"Run and present","Local setup and a two-minute script","demo"),
         (13,"API and storage reference","Actions, owners and retention","reference"),
+        (14,"Chat and subscription mail","Follow a question and a confirmation","extras"),
     ])
     b.p("The linked contents and PDF bookmarks let you jump directly to an examiner's question.",size=9.5,leading=14,color="#435C54")
 
@@ -185,19 +186,18 @@ def build_guide(b,e,here,evidence_dir,members):
         ("Alfredo direct cost","120 units x EGP 65 per unit = EGP 7,800."),
         ("Gross profit and margin","EGP 19,200 - EGP 7,800 = EGP 11,400. Margin is 11,400 / 19,200 x 100 = 59.4%, rounded to one decimal."),
     ],[.36,.64],size=10)
-    b.box("Explain the boundary", "Product performance estimates contribution using the standard catalog price and monthly units. Payroll and overhead are outside that calculation. The operations overview combines ledger income, expenses and payroll for its own net measure.")
+    b.box("Explain the boundary", "The product chart uses the standard price and monthly units. The operations sales chart includes only income entries categorized as sales. Its net figure uses all income minus expenses and payroll, so a grant increases net income without increasing sales.")
     b.source(e["budget_sources"])
 
-    b.begin("09   /   Performance", "Measure one journey",
-            "Each metric measures elapsed time in milliseconds. First paint, a route change and a server request describe different moments in the same visit.",anchor="metrics")
-    b.answer("What","The app measures first contentful paint (FCP), Angular navigation latency and Laravel API round-trip time.")
-    b.answer("Why","A slow first paint affects arrival. A slow route affects movement between screens. A slow API call can delay a specific account or order operation even when the screen shell appears quickly.")
-    b.answer("How",e["metrics_how"])
-    b.table(["Metric", "What started and stopped the clock", "Median<br/>baseline / delayed"], e["metric_rows"],[.22,.54,.24],size=9.8)
-    b.title("Case study")
+    b.begin("09   /   Performance", "Measure one journey", anchor="metrics")
+    b.answer("What","First contentful paint measures arrival to first visible content. Angular times NavigationStart to NavigationEnd. The API timer runs from request dispatch to the response or failure.")
+    b.answer("Why","A stall while displaying the first content, changing screens or waiting for data can produce the same complaint. Separate clocks help locate the delay.")
+    b.answer("How","Open <b>#/performance</b> as admin after using the shop. It shows this tab's samples, latest durations and means. A reload starts a new measurement session.")
+    b.figure(evidence_dir / "local-performance-trials.png")
     b.p(e["case_full"])
     b.box("LogRocket status",e["dashboard_status"])
-    b.p(e["dashboard_recipe"],size=9.6,leading=13.8)
+    b.p(e["ingestion_result"]+' <link href="'+e["ingestion_link"]+'" color="#15513E"><u>Open the test session in LogRocket</u></link> (project access required).',size=9.3,leading=13)
+    b.p(e["dashboard_recipe"],size=9.4,leading=13.3)
     b.source(e["metrics_sources"])
 
     b.begin("10   /   Quality and feedback", "What the tests establish",
@@ -230,7 +230,7 @@ def build_guide(b,e,here,evidence_dir,members):
     b.begin("Appendix   /   Implementation reference", "Read a feature from its URL",
             "All paths in this table follow /api. Bootstrap returns the role-scoped workspace. The feature routes below perform writes or retrieve a specific resource.",anchor="reference")
     b.table(["Actor", "Endpoint and purpose"], [
-        ("Visitor","GET /bootstrap and GET /products load the app and catalog. PUT /preferences sets theme or consent. POST /register, /login and /logout manage identity."),
+        ("Visitor","GET /bootstrap and /products load the app and catalog. PUT /preferences sets theme or consent. POST /register, /login and /logout manage identity. GET /chat/options and POST /chat power the assistant."),
         ("Shopper","POST /orders creates an order. GET /orders/{id} returns one visible to the current account or the same guest session."),
         ("Account holder","GET, PATCH and DELETE /profile read, edit and close the caller's profile. Only administrators can PATCH /users/{id}/access."),
         ("Student or finance","POST /invoices/{id}/payments records a payment. A student's invoice query also checks student ownership. Finance can POST /invoices."),
@@ -242,3 +242,17 @@ def build_guide(b,e,here,evidence_dir,members):
     b.p("<b>MySQL</b> keeps shared business records. <b>Server sessions</b> retain identity and the random guest order owner. <b>Cookies</b> carry the session handle, anti-forgery token, theme and consent. <b>Local storage</b> retains the bag. <b>Session storage</b> retains a tab's checkout draft and retry keys. The permission-filtered workspace and recent performance samples live in memory.")
     b.box("Two meanings of performance", "The /api/performance endpoint edits a product's units and direct costs. The Angular #/performance screen reads browser timing samples for the administrator. They answer separate questions about the business and the software.")
     b.source("backend/routes/web.php &nbsp; | &nbsp; chefshop/src/app/app.routes.ts &nbsp; | &nbsp; chefshop/src/app/core/database.service.ts")
+
+    b.begin("Appendix   /   Optional features", "A question and a confirmation",
+            "The full-stack catalog assistant uses a Laravel endpoint. The separate Milestone 1 review branch answers catalog questions inside Angular. Newsletter confirmations use the full-stack mail service.", anchor="extras")
+    b.title("Ask the kitchen")
+    b.answer("What", "The shop assistant answers questions about meals, prices, pickup and institute workflows. Product links lead to the catalog items used to answer the question.")
+    b.answer("Why", "A visitor can ask for Greek meals under EGP 150 before knowing any of their names. Fetching prices from the catalog keeps the response consistent with the shop.")
+    b.answer("How", "Open <b>Ask the kitchen</b> in the footer. Try <b>Greek meals under EGP 150</b>, then open a recommendation. In the Network panel, inspect <b>POST /api/chat</b>. The response includes text, links and the engine used.")
+    b.p("The local classifier compares the words in the question with labeled examples. TF-IDF gives distinctive words more weight, and cosine similarity selects the closest example. Laravel applies the cuisine and price filters to the catalog. The chat page keeps recent dialogue in memory.")
+    b.p(e["hosted_chat"], size=9.8, leading=13.6)
+    b.title("Newsletter confirmation")
+    b.answer("What", "A student who opts into the newsletter during registration or later in Profile receives a confirmation through the configured mail transport.")
+    b.answer("Why", "A person can verify that the subscription took effect. Editing an unrelated profile field should not send the confirmation again.")
+    b.answer("How", e["mail_demo"])
+    b.source("chefshop/src/app/assistant/chat.ts &nbsp; | &nbsp; backend/app/Http/Controllers/ChatController.php and AccountController.php &nbsp; | &nbsp; backend/app/Services/ShopIntentClassifier.php")

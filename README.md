@@ -2,6 +2,8 @@
 
 ChefShop connects the student-run culinary store to institute fees, payroll and departmental finances. Angular renders the interface. Laravel owns the business records, account permissions and prices in MySQL. The course uses demonstration payments.
 
+The full-stack Milestone 2 application is on `main`. The [Milestone 1 review branch](https://github.com/stevenraouf/WebProgramming_ChefShop/tree/milestone-1-review) runs entirely in the browser and includes the offline shopping assistant.
+
 ## Start on Steven's Windows workstation
 
 From the folder containing this file, run `.\start-chefshop.ps1` in PowerShell. Leave the terminal open and visit **http://localhost:4200/#/**. If the application is already running, open that address directly. The local machine settings point the launcher to its private MySQL instance and installed PHP.
@@ -27,7 +29,13 @@ Angular's development proxy forwards `/api/**` to port 8000 under the browser's 
 | `accounts` | Finance, budgets, payroll, fees and profitability |
 | `admin` | Finance, role management and site performance |
 
-The shared classroom password is `ChefShop@2026`. Select **November 2026** for the seeded finance examples. Use the app's checkout test values or campus pickup with cash. Newsletter confirmations use the Laravel log mailer locally. Set real mail transport credentials separately to deliver mail.
+The shared classroom password is `ChefShop@2026`. Select **November 2026** for the seeded finance examples. Use the app's checkout test values or campus pickup with cash. The Operations dashboard counts ledger income categorized as sales in its Sales total and department chart. Net income includes all income categories and deducts expenses and payroll.
+
+## Shopping assistant and subscription confirmations
+
+Open **Ask the kitchen** in the footer. Try “Greek meals under EGP 150”, open a suggestion, or ask for the price of a menu item. The local assistant classifies questions and looks up products in the catalog. For optional Together AI classification, set `TOGETHER_API_KEY` and `TOGETHER_MODEL` in Laravel's private environment and refresh its configuration. The customer can then opt to send the current question to Together.
+
+On Steven's workstation, Laravel sends newsletter opt-in confirmations to a local SMTP inbox at **http://127.0.0.1:8026/**. The launcher starts Mailpit when it is installed and configured in the local settings. On another machine, follow the Mailpit example in `backend/.env.example` or supply your SMTP provider's host, port, credentials and verified sender for external delivery. Run `php artisan config:clear` after editing the mail settings. A fresh profile using the example environment writes email to the application log until a mail transport is configured.
 
 ## Quality checks
 
@@ -36,6 +44,8 @@ The shared classroom password is `ChefShop@2026`. Select **November 2026** for t
 | `backend/` | `php artisan test` | PHPUnit unit and HTTP feature tests in an isolated SQLite database |
 | `chefshop/` | `npm test` | Jasmine and Karma in a headless browser |
 | `chefshop/` | `npm run build` | Production Angular build |
+
+To rebuild the Milestone 2 submission from a Git checkout, stage any new source and evidence files, then run `python deliverables/milestone-2/package_submission.py` from the repository root. It includes the tracked application, reports, evidence and demo, and verifies every archived file against its source.
 
 ## Performance and LogRocket
 

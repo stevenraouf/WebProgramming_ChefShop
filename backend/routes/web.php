@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\OrderController;
 use App\Http\Middleware\ActiveAccount;
@@ -9,6 +10,8 @@ use App\Services\Catalog;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->middleware(ActiveAccount::class)->group(function () {
+    Route::get('chat/options', [ChatController::class,'capabilities']);
+    Route::post('chat', [ChatController::class,'reply'])->middleware('throttle:20,1');
     Route::get('bootstrap',[AccountController::class,'bootstrap']);
     Route::get('products',fn () => Catalog::all());
     Route::put('preferences',[AccountController::class,'preferences']);

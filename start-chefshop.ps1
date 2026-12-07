@@ -5,6 +5,9 @@ $settingsPath = Join-Path $root '.chefshop-local.psd1'
 if (Test-Path -LiteralPath $settingsPath) {
     $settings = Import-PowerShellDataFile -LiteralPath $settingsPath
     if (!$PSBoundParameters.ContainsKey('Php') -and $settings.Php) { $Php = $settings.Php }
+    if ($settings.Mailpit -and !(Get-NetTCPConnection -State Listen -LocalPort $settings.SmtpPort -ErrorAction SilentlyContinue)) {
+        Start-Process -WindowStyle Hidden -FilePath $settings.Mailpit -ArgumentList $settings.MailpitArguments
+    }
     if ($settings.MySql -and !(Get-NetTCPConnection -State Listen -LocalPort $settings.DatabasePort -ErrorAction SilentlyContinue)) {
         Start-Process -WindowStyle Hidden -FilePath $settings.MySql -ArgumentList $settings.MySqlArguments
         for ($attempt = 0; $attempt -lt 30; $attempt++) {

@@ -51,8 +51,11 @@ class InstituteTest extends TestCase
         $data = ['username'=>'mariam','name'=>'Mariam','email'=>'mariam@example.test','password'=>'ChefShop@2026',
             'card'=>['last4'=>'4242','expiry'=>'12/29','holder'=>'Mariam'],'preferences'=>['newsletter'=>true]];
         $this->postJson('/api/register',[...$data,'role'=>'admin'])->assertUnprocessable();
+        Mail::assertNothingSent();
         $this->postJson('/api/register',$data)->assertCreated();
         Mail::assertSent(SubscriptionConfirmed::class,1);
+        Mail::assertSent(SubscriptionConfirmed::class,fn ($mail) =>
+            $mail->hasTo('mariam@example.test') && $mail->subscriberName === 'Mariam');
         $p = $this->getJson('/api/profile')->assertOk()->assertJsonPath('role','student')->assertJsonPath('card.last4','4242')
             ->assertJsonMissingPath('password')->assertJsonMissingPath('passwordHash');
         $raw = DB::table('users')->where('id',$p->json('id'))->first();
@@ -62,6 +65,7 @@ class InstituteTest extends TestCase
         $this->patchJson('/api/profile',['name'=>'Mariam Ibrahim','preferences'=>['audio'=>true]])->assertOk();
         Mail::assertSent(SubscriptionConfirmed::class,1);
         $this->patchJson('/api/profile',['preferences'=>['newsletter'=>false]])->assertOk();
+        Mail::assertSent(SubscriptionConfirmed::class,1);
         $this->patchJson('/api/profile',['preferences'=>['newsletter'=>true]])->assertOk();
         Mail::assertSent(SubscriptionConfirmed::class,2);
         $this->getJson('/api/profile')->assertJsonPath('name','Mariam Ibrahim')->assertJsonPath('preferences.newsletter',true);

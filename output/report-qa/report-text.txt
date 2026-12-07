@@ -2,7 +2,7 @@ ChefShop Milestone 1 Report
 
 ICS 511 Web Programming | Winter Semester 2026<br/>Dr. Amal Aboulhassan | TA Omar El-Barbary
 
-<b>Team:</b> ChefShop (name confirmation pending) &nbsp; <b>Project:</b> Idea 6
+<b>Registered team</b> &nbsp; Yarab nat5arag &nbsp;&nbsp; <b>Project</b> &nbsp; Idea 6
 
 Application and project idea
 
@@ -39,6 +39,10 @@ Responsive design accessibility and verification
 Responsive grids and tables adapt at CSS breakpoints. Labels, validation messages, focus indicators, a keyboard skip link and chart data tables support navigation and interpretation. Reduced-motion settings replace the autoplay hero with a still image and limit decorative motion. Optional sound provides brief feedback.
 
 On 9 November 2026, all 36 Jasmine/Karma tests passed and the production build succeeded. Tests cover authentication, permissions, cart calculations, financial records, event approval, report snapshots, fee ownership, partial payments and validation, with regression tests for motion, selects and the skip link. Browser QA exercised the main flows at emulated 390 x 844, 768 x 1024 and 1440 x 900 viewports; physical-device and full cross-browser testing were not performed.
+
+December review update
+
+The <b>milestone-1-review</b> branch adds Ask the kitchen. ML.js compares a question with labeled examples, then Angular finds prices, allergens and tools in the catalog. Ask for Alfredo’s price and the tools used to make it. The review build passed all 41 tests and a production build. The original November commit is <b>3a17d7f</b>.
 
 Sample runs and validation
 

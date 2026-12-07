@@ -57,10 +57,10 @@ BODY, BOLD = init_fonts()
 
 
 class Book:
-    def __init__(self, path, kind):
+    def __init__(self, path, kind, team_name):
         self.c = Canvas(str(path), pagesize=A4, pageCompression=1)
         self.c.setTitle("ChefShop | " + kind)
-        self.c.setAuthor("ChefShop team")
+        self.c.setAuthor(team_name)
         self.c.setSubject("ICS 511 Web Programming, Winter 2026, Idea 6")
         self.kind = kind
         self.count = 0
@@ -210,6 +210,13 @@ class Book:
         cap.drawOn(self.c,x,self.y-ch)
         self.y -= max(h,ch)+12
 
+    def figure(self, path):
+        with Image.open(path) as im:
+            height = WIDTH * im.height / im.width
+            self.fit(height)
+            self.c.drawImage(ImageReader(im), M, self.y-height, WIDTH, height)
+        self.y -= height+9
+
     def index(self, sections):
         for number, label, reason, anchor in sections:
             self.fit(30)
@@ -225,19 +232,15 @@ class Book:
         self.c.save()
 
 
-def roster():
-    team = json.loads((ROOT / "deliverables/team.json").read_text(encoding="utf8"))
-    rows = []
-    for member in team["members"]:
-        email = member["email"]
-        if email == "NOT PROVIDED":
-            email = "Awaiting team confirmation"
-        rows.append((escape(member["name"]),escape(member["id"]),escape(email)))
-    return rows
-
-
 def load_evidence():
     evidence = json.loads((EVIDENCE / "evaluation.json").read_text(encoding="utf8"))
+    ingestion = json.loads((EVIDENCE / "logrocket-ingestion.json").read_text(encoding="utf8"))
+    evidence["ingestion_link"] = escape(ingestion["sessionUrl"])
+    evidence["ingestion_result"] = (
+        f"A fresh Edge session made {ingestion['requestsBeforeConsent']} LogRocket requests before consent. "
+        f"After opt-in, {ingestion['successfulIngestionRequests']} successful requests carried "
+        f"{', '.join(map(escape,ingestion['events']))} (HTTP {ingestion['apiStatus']})."
+    )
     study = json.loads((EVIDENCE / "performance-case.json").read_text(encoding="utf8"))
     samples = study["results"]
     delays = sorted({row["addedBootstrapDelayMs"] for row in samples})
@@ -247,8 +250,6 @@ def load_evidence():
     groups = [[row for row in samples if row["addedBootstrapDelayMs"] == d] for d in delays]
     keys = ["firstContentfulPaintMs", "navigationMs", "apiBootstrapRoundTripMs"]
     paired = [[round(median([row[key] for row in g])) for g in groups] for key in keys]
-    for row, (before, after) in zip(evidence["metric_rows"], paired):
-        row[-1] = f"{before} / {after} ms"
     evidence["case_short"] = (
         f"An administrator reloaded the local dashboard {len(samples)} times, alternating between baseline and a {delay} ms "
         f"delay before the bootstrap API request. Median values (baseline / delayed) were {paired[0][0]} / {paired[0][1]} ms "
@@ -256,10 +257,9 @@ def load_evidence():
     )
     difference = paired[2][1] - paired[2][0]
     evidence["case_full"] = (
-        f"One administrator session opened the Angular development app against Laravel and MySQL. Browser interception was enabled in both conditions. "
-        f"Across {len(samples)} alternating reloads, {len(groups[0])} baseline and {len(groups[1])} delayed, the delayed condition waited {delay} ms before forwarding "
-        f"GET /api/bootstrap. The table shows each group's median in baseline / delayed order. The median API trip changed by "
-        f"{difference:+d} ms. These few observations describe one local session. Browser caching, development builds and scheduling can also affect the readings."
+        f"One local administrator session alternated {len(groups[0])} baseline and {len(groups[1])} delayed reloads. "
+        f"The browser intercepted GET /api/bootstrap in both conditions. The API median changed by {difference:+d} ms. "
+        f"Caching and scheduling can affect a sample this small. Each panel has its own vertical scale."
     )
     return evidence
 
@@ -270,13 +270,16 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     evidence = load_evidence()
+    team = json.loads((ROOT / "deliverables/team.json").read_text(encoding="utf8"))
+    evidence["team_name"] = escape(team["teamName"])
+    members = [[escape(member[field]) for field in ("name","id","email")] for member in team["members"]]
     from report_content import build_report, build_guide
     for name, kind, fn in [
         ("ChefShop_Milestone_2_Report.pdf","Milestone 2 course report",build_report),
         ("ChefShop_Evaluation_Guide.pdf","Milestone 2 evaluation guide",build_guide),
     ]:
-        book = Book(args.out / name,kind)
-        fn(book,evidence,HERE,EVIDENCE,roster())
+        book = Book(args.out / name,kind,team["teamName"])
+        fn(book,evidence,HERE,EVIDENCE,members)
         book.save()
         print(f"{name}  {book.count} pages")
 
